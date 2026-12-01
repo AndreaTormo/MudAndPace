@@ -46,6 +46,7 @@ export const routes: Routes = [
       },
       {
         path: 'events',
+        canActivate: [adminGuard],
         loadChildren: () =>
           import('./features/events/events.routes').then((m) => m.EVENTS_ROUTES)
       },
@@ -56,5 +57,5 @@ export const routes: Routes = [
       }
     ]
   },
-  { path: '**', redirectTo: 'events' }
+  { path: '**', redirectTo: 'shop' }
 ];

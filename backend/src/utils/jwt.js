@@ -49,12 +49,13 @@ function signRefreshToken(user) {
   return signToken(user, 'refresh', REFRESH_TOKEN_TTL);
 }
 
-function verifyToken(token, type) {
+function verifyToken(token, type, options = {}) {
   try {
     const payload = jwt.verify(token, secret(), {
       algorithms: ['HS256'],
       issuer: ISSUER,
-      audience: AUDIENCE
+      audience: AUDIENCE,
+      ignoreExpiration: options.ignoreExpiration === true
     });
 
     const expectedType = type || 'access';
@@ -76,8 +77,16 @@ function verifyAccessToken(token) {
   return verifyToken(token, 'access');
 }
 
+function verifyAccessTokenAllowExpired(token) {
+  return verifyToken(token, 'access', { ignoreExpiration: true });
+}
+
 function verifyRefreshToken(token) {
   return verifyToken(token, 'refresh');
+}
+
+function verifyRefreshTokenAllowExpired(token) {
+  return verifyToken(token, 'refresh', { ignoreExpiration: true });
 }
 
 function hashToken(token) {
@@ -88,7 +97,9 @@ module.exports = {
   signAccessToken,
   signRefreshToken,
   verifyAccessToken,
+  verifyAccessTokenAllowExpired,
   verifyRefreshToken,
+  verifyRefreshTokenAllowExpired,
   hashToken,
   normalizeRole
 };

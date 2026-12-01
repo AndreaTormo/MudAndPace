@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/user.repository');
-const sessionRepository = require('../repositories/session.repository');
+const accessTokenRepository = require('../repositories/access.token.repository');
+const refreshTokenRepository = require('../repositories/refresh.token.repository');
 const profileService = require('./profile.service');
 const { AppError, normalizeAppError } = require('../utils/appError');
 const { toPublicUser } = require('../utils/publicUser');
@@ -194,7 +195,8 @@ class UserService {
 
       await userRepository.softDeleteById(id);
       await profileService.softDeleteByUserId(id);
-      await sessionRepository.revokeAllByUserId(id);
+      await accessTokenRepository.deleteAllByUserId(id);
+      await refreshTokenRepository.deleteAllByUserId(id);
 
       return { alreadyDeleted: false };
     } catch (error) {

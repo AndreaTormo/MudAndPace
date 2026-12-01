@@ -10,8 +10,17 @@ export class ApiService {
   private readonly aiBaseUrl = environment.AI_API_URL;
   private readonly requestTimeout = environment.requestTimeout;
 
-  private headers(): HttpHeaders {
-    return new HttpHeaders({ 'Content-Type': 'application/json' });
+  private headers(extra?: HttpHeaders): HttpHeaders {
+    let headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    if (extra) {
+      for (const key of extra.keys()) {
+        const value = extra.get(key);
+        if (value !== null) {
+          headers = headers.set(key, value);
+        }
+      }
+    }
+    return headers;
   }
 
   get<T>(endpoint: string, params?: HttpParams): Observable<T> {
@@ -22,8 +31,8 @@ export class ApiService {
     return this.getFrom<T>(this.aiBaseUrl, endpoint, params);
   }
 
-  post<T>(endpoint: string, body: unknown): Observable<T> {
-    return this.postTo<T>(this.baseUrl, endpoint, body);
+  post<T>(endpoint: string, body: unknown, extraHeaders?: HttpHeaders): Observable<T> {
+    return this.postTo<T>(this.baseUrl, endpoint, body, extraHeaders);
   }
 
   postAi<T>(endpoint: string, body: unknown): Observable<T> {
@@ -40,10 +49,15 @@ export class ApiService {
       .pipe(timeout(this.requestTimeout));
   }
 
-  private postTo<T>(baseUrl: string, endpoint: string, body: unknown): Observable<T> {
+  private postTo<T>(
+    baseUrl: string,
+    endpoint: string,
+    body: unknown,
+    extraHeaders?: HttpHeaders
+  ): Observable<T> {
     return this.http
       .post<T>(`${baseUrl}/${endpoint}`, body, {
-        headers: this.headers(),
+        headers: this.headers(extraHeaders),
         withCredentials: true
       })
       .pipe(timeout(this.requestTimeout));
@@ -64,10 +78,10 @@ export class ApiService {
       .pipe(timeout(this.requestTimeout));
   }
 
-  patch<T>(endpoint: string, body: unknown = {}): Observable<T> {
+  patch<T>(endpoint: string, body: unknown = {}, extraHeaders?: HttpHeaders): Observable<T> {
     return this.http
       .patch<T>(`${this.baseUrl}/${endpoint}`, body, {
-        headers: this.headers(),
+        headers: this.headers(extraHeaders),
         withCredentials: true
       })
       .pipe(timeout(this.requestTimeout));
@@ -82,10 +96,10 @@ export class ApiService {
       .pipe(timeout(this.requestTimeout));
   }
 
-  delete<T>(endpoint: string): Observable<T> {
+  delete<T>(endpoint: string, extraHeaders?: HttpHeaders): Observable<T> {
     return this.http
       .delete<T>(`${this.baseUrl}/${endpoint}`, {
-        headers: this.headers(),
+        headers: this.headers(extraHeaders),
         withCredentials: true
       })
       .pipe(timeout(this.requestTimeout));

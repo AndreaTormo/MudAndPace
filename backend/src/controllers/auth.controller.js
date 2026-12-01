@@ -1,11 +1,12 @@
 const service = require('../services/auth.service');
 const {
   ACCESS_COOKIE_NAME,
+  ADMIN_REFRESH_COOKIE_NAME,
   USER_ACCESS_COOKIE_NAME,
   USER_REFRESH_COOKIE_NAME,
   accessCookieOptions,
-  clearAccessCookieOptions,
-  clearUserCookieOptions,
+  adminRefreshCookieOptions,
+  clearAllAuthCookies,
   clearLegacyCookies,
   userAccessCookieOptions,
   userRefreshCookieOptions
@@ -19,15 +20,42 @@ class AuthController {
         userAgent: req.get('user-agent')
       });
 
-      res.cookie(ACCESS_COOKIE_NAME, session.token, accessCookieOptions(session.expiresAt));
+      if (session.role === 'USER') {
+        res.cookie(
+          USER_ACCESS_COOKIE_NAME,
+          session.accessToken,
+          userAccessCookieOptions(session.expiresAt)
+        );
+        res.cookie(
+          USER_REFRESH_COOKIE_NAME,
+          session.refreshToken,
+          userRefreshCookieOptions(session.refreshExpiresAt)
+        );
+        res.clearCookie(ACCESS_COOKIE_NAME, accessCookieOptions());
+        res.clearCookie(ADMIN_REFRESH_COOKIE_NAME, adminRefreshCookieOptions());
+      } else {
+        res.cookie(
+          ADMIN_REFRESH_COOKIE_NAME,
+          session.refreshToken,
+          adminRefreshCookieOptions(session.refreshExpiresAt)
+        );
+        res.clearCookie(ACCESS_COOKIE_NAME, accessCookieOptions());
+        res.clearCookie(USER_ACCESS_COOKIE_NAME, userAccessCookieOptions());
+        res.clearCookie(USER_REFRESH_COOKIE_NAME, userRefreshCookieOptions());
+      }
       clearLegacyCookies(res);
 
       return res.status(200).json({
         success: true,
         message: 'Sesión iniciada correctamente',
-        data: session
+        data: {
+          ...(session.role === 'USER' ? { expiresAt: session.expiresAt } : {}),
+          refreshExpiresAt: session.refreshExpiresAt,
+          user: session.user
+        }
       });
     } catch (error) {
+      clearAllAuthCookies(res);
       return next(error);
     }
   }
@@ -41,6 +69,8 @@ class AuthController {
 
       res.cookie(USER_ACCESS_COOKIE_NAME, session.accessToken, userAccessCookieOptions(session.expiresAt));
       res.cookie(USER_REFRESH_COOKIE_NAME, session.refreshToken, userRefreshCookieOptions(session.refreshExpiresAt));
+      res.clearCookie(ACCESS_COOKIE_NAME, accessCookieOptions());
+      res.clearCookie(ADMIN_REFRESH_COOKIE_NAME, adminRefreshCookieOptions());
       clearLegacyCookies(res);
 
       return res.status(200).json({
@@ -53,19 +83,34 @@ class AuthController {
         }
       });
     } catch (error) {
+      clearAllAuthCookies(res);
       return next(error);
     }
   }
 
   async refresh(req, res, next) {
     try {
-      const session = await service.refresh(req.cookies?.[USER_REFRESH_COOKIE_NAME], {
-        ip: req.ip,
-        userAgent: req.get('user-agent')
-      });
+      const userRefresh = req.cookies?.[USER_REFRESH_COOKIE_NAME];
+      const adminRefresh = req.cookies?.[ADMIN_REFRESH_COOKIE_NAME];
+      const refreshToken = userRefresh || adminRefresh;
+      const expectedRole = userRefresh ? 'USER' : 'ADMIN';
 
-      res.cookie(USER_ACCESS_COOKIE_NAME, session.accessToken, userAccessCookieOptions(session.expiresAt));
-      res.cookie(USER_REFRESH_COOKIE_NAME, session.refreshToken, userRefreshCookieOptions(session.refreshExpiresAt));
+      const session = await service.refresh(
+        refreshToken,
+        {
+          ip: req.ip,
+          userAgent: req.get('user-agent')
+        },
+        expectedRole
+      );
+
+      if (expectedRole === 'ADMIN') {
+        res.cookie(ACCESS_COOKIE_NAME, session.accessToken, accessCookieOptions(session.expiresAt));
+        res.clearCookie(USER_ACCESS_COOKIE_NAME, userAccessCookieOptions());
+      } else {
+        res.cookie(USER_ACCESS_COOKIE_NAME, session.accessToken, userAccessCookieOptions(session.expiresAt));
+        res.clearCookie(ACCESS_COOKIE_NAME, accessCookieOptions());
+      }
       clearLegacyCookies(res);
 
       return res.status(200).json({
@@ -78,30 +123,25 @@ class AuthController {
         }
       });
     } catch (error) {
-      res.clearCookie(USER_ACCESS_COOKIE_NAME, clearUserCookieOptions());
-      res.clearCookie(USER_REFRESH_COOKIE_NAME, clearUserCookieOptions());
-      clearLegacyCookies(res);
+      clearAllAuthCookies(res);
       return next(error);
     }
   }
 
   async logout(req, res, next) {
     try {
-      const result = await service.logout(req.auth?.jti, req.auth?.familyId);
-      res.clearCookie(ACCESS_COOKIE_NAME, clearAccessCookieOptions());
-      res.clearCookie(USER_ACCESS_COOKIE_NAME, clearUserCookieOptions());
-      res.clearCookie(USER_REFRESH_COOKIE_NAME, clearUserCookieOptions());
-      clearLegacyCookies(res);
+      const result = await service.logout({
+        accessToken: req.cookies?.[ACCESS_COOKIE_NAME] || req.cookies?.[USER_ACCESS_COOKIE_NAME],
+        refreshToken: req.cookies?.[USER_REFRESH_COOKIE_NAME] || req.cookies?.[ADMIN_REFRESH_COOKIE_NAME]
+      });
+      clearAllAuthCookies(res);
 
       return res.status(200).json({
         success: true,
         message: result.message
       });
     } catch (error) {
-      res.clearCookie(ACCESS_COOKIE_NAME, clearAccessCookieOptions());
-      res.clearCookie(USER_ACCESS_COOKIE_NAME, clearUserCookieOptions());
-      res.clearCookie(USER_REFRESH_COOKIE_NAME, clearUserCookieOptions());
-      clearLegacyCookies(res);
+      clearAllAuthCookies(res);
       return next(error);
     }
   }

@@ -17,6 +17,7 @@ const { router: commentRoutes, departureRouter: departureCommentRoutes } = requi
 const ratingRoutes = require('./routes/rating.routes');
 const referenceRoutes = require('./routes/reference.routes');
 const shopRoutes = require('./routes/shop.routes');
+const cartRoutes = require('./routes/cart.routes');
 const validate = require('./middlewares/validate.middleware');
 const errorMiddleware = require('./middlewares/error.middleware');
 const { AppError } = require('./utils/appError');
@@ -79,6 +80,7 @@ app.use('/api/v1/departures', departureRoutes);
 app.use('/api/v1/comments', commentRoutes);
 app.use('/api/v1/references', referenceRoutes);
 app.use('/api/v1/shop', shopRoutes);
+app.use('/api/v1/cart', cartRoutes);
 app.use(validate.notFound);
 app.use(errorMiddleware);
 

@@ -136,7 +136,7 @@ export class LoginPage {
         : this.auth.login(this.form.getRawValue());
       await firstValueFrom(request);
       const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-      const target = returnUrl?.startsWith('/') ? returnUrl : '/events';
+      const target = returnUrl?.startsWith('/') ? returnUrl : '/shop';
       await this.router.navigateByUrl(target);
     } catch (error) {
       if (!isHttpError(error)) {

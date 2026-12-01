@@ -70,7 +70,7 @@ const refreshLimiter = rateLimit({
 router.post('/login', loginLimiter, validate(loginSchema), controller.login);
 router.post('/user/login', userLoginLimiter, validate(loginSchema), controller.userLogin);
 router.post('/refresh', refreshLimiter, controller.refresh);
-router.post('/logout', authLimiter, authenticate, controller.logout);
+router.post('/logout', authLimiter, controller.logout);
 router.get('/me', authLimiter, authenticate, controller.me);
 
 module.exports = router;

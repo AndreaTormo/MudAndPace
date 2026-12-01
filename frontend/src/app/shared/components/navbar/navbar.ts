@@ -10,6 +10,7 @@ import {
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../core/stores/auth.store';
+import { CartStore } from '../../../core/stores/cart.store';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { UserAvatar } from '../user-avatar/user-avatar';
 
@@ -25,14 +26,16 @@ import { UserAvatar } from '../user-avatar/user-avatar';
         aria-label="Navegación principal"
       >
         <div class="hidden items-center gap-1 lg:flex">
-          <a
-            routerLink="/events"
-            [routerLinkActive]="activeLinkClass()"
-            [routerLinkActiveOptions]="{ exact: true }"
-            [class]="navLinkClass()"
-          >
-            Eventos
-          </a>
+          @if (isAdmin()) {
+            <a
+              routerLink="/events"
+              [routerLinkActive]="activeLinkClass()"
+              [routerLinkActiveOptions]="{ exact: true }"
+              [class]="navLinkClass()"
+            >
+              Eventos
+            </a>
+          }
           <a
             routerLink="/shop/experiences"
             [routerLinkActive]="activeLinkClass()"
@@ -88,6 +91,33 @@ import { UserAvatar } from '../user-avatar/user-avatar';
           }
 
           <app-theme-toggle />
+
+          @if (isAuthenticated()) {
+            <button
+              type="button"
+              [class]="cartButtonClass"
+              (click)="cart.toggle()"
+              [attr.aria-expanded]="cart.isOpen()"
+              [attr.aria-label]="cart.count() > 0 ? 'Abrir carrito, ' + cart.count() + ' plazas' : 'Abrir carrito'"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="cart-glyph h-5 w-5" aria-hidden="true">
+                <path d="M2.4 3.3h2.6l1.5 3.3" />
+                <path class="cart-basket" d="M6.5 6.6H20.6L18.9 14.2a1.4 1.4 0 0 1-1.4 1.1H9.1a1.4 1.4 0 0 1-1.4-1.1L6.5 6.6Z" />
+                <path class="cart-slat" d="M7.1 10.4h12.9" />
+                <path class="cart-slat" d="M9.6 6.6v8.8M13 6.6v8.8M16.4 6.6v8.8" />
+                <path d="M9.2 15.3 7.6 18.5h10.2l-1.6-3.2" />
+                <circle class="cart-wheel" cx="8.5" cy="20.3" r="1.35" />
+                <circle class="cart-wheel" cx="17.3" cy="20.3" r="1.35" />
+              </svg>
+              @if (cart.count() > 0) {
+                <span
+                  class="absolute -right-1 -top-1 grid min-w-[1.1rem] place-items-center rounded-full bg-brand px-1 text-[0.65rem] font-bold leading-[1.1rem] text-white"
+                >
+                  {{ cart.count() }}
+                </span>
+              }
+            </button>
+          }
 
           @if (isAuthenticated()) {
             <div class="relative hidden sm:block" data-profile-menu>
@@ -225,6 +255,29 @@ import { UserAvatar } from '../user-avatar/user-avatar';
             <app-theme-toggle />
           </div>
           @if (isAuthenticated()) {
+            <button
+              type="button"
+              class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="cart.toggle(); closeMenus()"
+            >
+              <span>Carrito</span>
+              <span class="inline-flex items-center gap-2">
+                <span class="rounded-full bg-brand/10 px-2 py-0.5 text-xs text-brand">
+                  {{ cart.count() }} {{ cart.count() === 1 ? 'plaza' : 'plazas' }}
+                </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="cart-glyph h-4 w-4" aria-hidden="true">
+                  <path d="M2.4 3.3h2.6l1.5 3.3" />
+                  <path class="cart-basket" d="M6.5 6.6H20.6L18.9 14.2a1.4 1.4 0 0 1-1.4 1.1H9.1a1.4 1.4 0 0 1-1.4-1.1L6.5 6.6Z" />
+                  <path class="cart-slat" d="M7.1 10.4h12.9" />
+                  <path class="cart-slat" d="M9.6 6.6v8.8M13 6.6v8.8M16.4 6.6v8.8" />
+                  <path d="M9.2 15.3 7.6 18.5h10.2l-1.6-3.2" />
+                  <circle class="cart-wheel" cx="8.5" cy="20.3" r="1.35" />
+                  <circle class="cart-wheel" cx="17.3" cy="20.3" r="1.35" />
+                </svg>
+              </span>
+            </button>
+          }
+          @if (isAuthenticated()) {
             <div class="mb-3 flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-2">
               <app-user-avatar
                 [name]="displayName()"
@@ -238,15 +291,17 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               </div>
             </div>
           }
-          <a
-            routerLink="/events"
-            routerLinkActive="bg-brand/10 text-brand"
-            [routerLinkActiveOptions]="{ exact: true }"
-            class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
-            (click)="closeMenus()"
-          >
-            Eventos
-          </a>
+          @if (isAdmin()) {
+            <a
+              routerLink="/events"
+              routerLinkActive="bg-brand/10 text-brand"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="closeMenus()"
+            >
+              Eventos
+            </a>
+          }
           <a
             routerLink="/shop/experiences"
             routerLinkActive="bg-brand/10 text-brand"
@@ -311,6 +366,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
 })
 export class Navbar {
   private readonly auth = inject(AuthStore);
+  protected readonly cart = inject(CartStore);
   private readonly router = inject(Router);
 
   readonly overlay = input(false);
@@ -374,6 +430,9 @@ export class Navbar {
     }
     return 'flex items-center gap-2 rounded-full border border-gray-200 bg-surface p-1 pr-2 text-gray-700 transition-colors hover:bg-gray-100 dark:border-line dark:bg-night2';
   });
+
+  protected readonly cartButtonClass =
+    'relative grid h-10 w-10 place-items-center rounded-lg border border-gray-200 bg-surface text-gray-700 transition-colors hover:bg-gray-100';
 
   protected readonly hamburgerClass = computed(() => {
     if (this.atTop()) {

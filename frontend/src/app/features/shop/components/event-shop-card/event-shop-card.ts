@@ -1,6 +1,7 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { ShopEvent } from '../../../../core/models/shop.model';
+import { StarRating } from '../../../../shared/components/star-rating/star-rating';
 import { resolveAssetUrl } from '../../../../shared/utils/asset.util';
 import {
   formatDate,
@@ -13,15 +14,15 @@ import {
   selector: 'app-event-shop-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass],
+  imports: [NgClass, StarRating],
   template: `
     <button
       type="button"
       (click)="selected.emit(event())"
-      class="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-surface text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+      class="shop-event-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-surface text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
       <div
-        class="relative shrink-0 overflow-hidden bg-gradient-to-br from-brand/10 to-brand/25"
+        class="shop-card-cover relative shrink-0 overflow-hidden bg-gradient-to-br from-brand/10 to-brand/25"
         [ngClass]="featured() ? 'h-56 sm:h-64' : 'h-44'"
       >
         @if (showImage(); as url) {
@@ -45,6 +46,17 @@ import {
             {{ category.name }}
           </span>
         }
+
+        @if (hasRating()) {
+          <span class="shop-card-rating absolute right-3 top-3 rounded-full bg-surface/95 px-2 py-1 shadow-sm">
+            <app-star-rating
+              [value]="event().rating!.average"
+              [readOnly]="true"
+              [showValue]="true"
+              [label]="'Valoración de ' + event().name"
+            />
+          </span>
+        }
       </div>
 
       <div class="flex flex-1 flex-col" [ngClass]="featured() ? 'p-5 sm:p-6' : 'p-4'">
@@ -59,7 +71,7 @@ import {
           <p class="mt-2 line-clamp-3 text-sm text-gray-600">{{ event().description }}</p>
         }
 
-        <div class="mt-2 space-y-1 text-xs text-gray-500">
+        <div class="shop-card-meta mt-3 space-y-1.5 text-xs text-gray-500">
           <span class="flex items-center gap-1.5">
             <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <rect x="3" y="4" width="18" height="17" rx="2" />
@@ -85,8 +97,8 @@ import {
           }
         </div>
 
-        @if (featured() && variants().length > 0) {
-          <div class="mt-3 flex flex-wrap gap-1.5">
+        @if (variants().length > 0) {
+          <div class="shop-card-variants mt-3 flex flex-wrap gap-1.5">
             @for (variant of variants(); track $index) {
               <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
                 {{ variant.name }} · {{ formatDistance(variant.distanceKm) }}
@@ -95,11 +107,16 @@ import {
           </div>
         }
 
-        <div class="mt-auto flex items-end justify-between gap-2 pt-3">
-          <span class="text-xs text-gray-500">
-            {{ distanceText() }} · {{ elevationText() }}
-          </span>
-          <span class="text-sm font-semibold text-brand">{{ priceText() }}</span>
+        <div class="shop-card-footer mt-auto flex items-end justify-between gap-3 pt-4">
+          <div class="min-w-0">
+            <span class="block text-xs text-gray-500">
+              {{ distanceText() }} · {{ elevationText() }}
+            </span>
+            <span class="shop-card-detail mt-1 block text-xs font-semibold text-brand">
+              Ver detalles →
+            </span>
+          </div>
+          <span class="shrink-0 text-base font-bold text-brand">{{ priceText() }}</span>
         </div>
       </div>
     </button>
@@ -111,6 +128,7 @@ export class EventShopCard {
   readonly selected = output<ShopEvent>();
 
   protected readonly variants = computed(() => this.event().variants ?? []);
+  protected readonly hasRating = computed(() => (this.event().rating?.total ?? 0) > 0);
   protected readonly formatDistance = formatDistance;
 
   protected readonly imageFailed = signal(false);

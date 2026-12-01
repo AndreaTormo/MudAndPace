@@ -16,130 +16,159 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-wrap items-center gap-3">
-      <select
-        [value]="filters().categorySlug ?? ''"
-        (change)="onCategoryChange($event)"
-        aria-label="Filtrar por categoría"
-        [disabled]="disabled()"
-        class="rounded-full border border-gray-300 bg-surface px-3 py-2 text-sm text-gray-700 shadow-sm transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <option value="">Todas las categorías</option>
-        @for (category of categories(); track category._id) {
-          <option [value]="category.slug">{{ category.name }}</option>
-        }
-      </select>
-
-      <select
-        [value]="filters().hostSlug ?? ''"
-        (change)="onHostChange($event)"
-        aria-label="Filtrar por organizador"
-        [disabled]="disabled()"
-        class="rounded-full border border-gray-300 bg-surface px-3 py-2 text-sm text-gray-700 shadow-sm transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <option value="">Todos los organizadores</option>
-        @for (host of hosts(); track host._id) {
-          <option [value]="host.slug">{{ host.name }}</option>
-        }
-      </select>
-
-      <select
-        [value]="filters().locationSlug ?? ''"
-        (change)="onLocationChange($event)"
-        aria-label="Filtrar por ubicación"
-        [disabled]="disabled()"
-        class="rounded-full border border-gray-300 bg-surface px-3 py-2 text-sm text-gray-700 shadow-sm transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <option value="">Todas las ubicaciones</option>
-        @for (location of locations(); track location._id) {
-          <option [value]="location.slug">
-            {{ location.city ? location.city + ' · ' + location.name : location.name }}
-          </option>
-        }
-      </select>
-
-      <select
-        [value]="filters().distanceSlug ?? ''"
-        (change)="onDistanceChange($event)"
-        aria-label="Filtrar por distancia"
-        [disabled]="disabled()"
-        class="rounded-full border border-gray-300 bg-surface px-3 py-2 text-sm text-gray-700 shadow-sm transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <option value="">Todas las distancias</option>
-        @for (option of distanceOptions; track option.value) {
-          <option [value]="option.value">{{ option.label }} · {{ option.description }}</option>
-        }
-      </select>
-
-      <select
-        [value]="filters().sort ?? defaultSort"
-        (change)="onSortChange($event)"
-        aria-label="Ordenar eventos"
-        [disabled]="disabled()"
-        class="rounded-full border border-gray-300 bg-surface px-3 py-2 text-sm text-gray-700 shadow-sm transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        @for (option of sortOptions; track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
-        }
-      </select>
-
-      <div class="flex items-center gap-3 rounded-full border border-gray-300 bg-surface px-4 py-2 shadow-sm">
-        <span class="whitespace-nowrap text-xs font-medium text-gray-500">Precio</span>
-        <div class="relative h-4 w-40 min-w-[120px] sm:w-48">
-          <div class="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-200"></div>
-          <div
-            class="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-brand"
-            [style.left.%]="priceLeft()"
-            [style.right.%]="priceRight()"
-          ></div>
-          <input
-            type="range"
-            class="range-input"
-            [min]="minPrice"
-            [max]="maxPrice"
-            [step]="priceStep"
-            [value]="priceMin()"
-            [disabled]="disabled()"
-            aria-label="Precio mínimo"
-            (input)="onPriceMinInput($event)"
-            (change)="onPriceMinChange($event)"
-          />
-          <input
-            type="range"
-            class="range-input"
-            [min]="minPrice"
-            [max]="maxPrice"
-            [step]="priceStep"
-            [value]="priceMax()"
-            [disabled]="disabled()"
-            aria-label="Precio máximo"
-            (input)="onPriceMaxInput($event)"
-            (change)="onPriceMaxChange($event)"
-          />
+    <section class="shop-filter-bar rounded-2xl border border-gray-200 bg-surface/70 p-4 shadow-sm backdrop-blur-sm">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-sm font-bold uppercase tracking-[0.12em] text-brand">
+            Filtra tu próxima carrera
+          </h2>
+          <p class="mt-0.5 text-xs text-gray-500">
+            Categoría, organizador, destino, distancia y presupuesto.
+          </p>
         </div>
-        <span class="whitespace-nowrap text-xs font-semibold text-gray-700">
-          {{ priceMin() }}–{{ priceMax() }} €
-        </span>
+        @if (activeFilterCount() > 0) {
+          <span class="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+            {{ activeFilterCount() }}
+            {{ activeFilterCount() === 1 ? 'filtro aplicado' : 'filtros aplicados' }}
+          </span>
+        }
       </div>
 
-      @if (activeFilterCount() > 0) {
-        <span class="whitespace-nowrap rounded-full bg-brand/10 px-3 py-2 text-xs font-semibold text-brand">
-          {{ activeFilterCount() }}
-          {{ activeFilterCount() === 1 ? 'filtro aplicado' : 'filtros aplicados' }}
-        </span>
-      }
+      <div class="shop-filter-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <label class="shop-filter-field">
+          <span>Categoría</span>
+          <select
+            class="shop-filter-select"
+            [value]="filters().categorySlug ?? ''"
+            (change)="onCategoryChange($event)"
+            aria-label="Filtrar por categoría"
+            [disabled]="disabled()"
+          >
+            <option value="">Todas las categorías</option>
+            @for (category of categories(); track category._id) {
+              <option [value]="category.slug">{{ category.name }}</option>
+            }
+          </select>
+        </label>
 
-      @if (hasActiveFilters()) {
-        <button
-          type="button"
-          (click)="filtersReset.emit()"
-          [disabled]="disabled()"
-          class="rounded-full px-3 py-2 text-sm font-medium text-brand transition-colors hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Limpiar filtros
-        </button>
-      }
-    </div>
+        <label class="shop-filter-field">
+          <span>Organizador</span>
+          <select
+            class="shop-filter-select"
+            [value]="filters().hostSlug ?? ''"
+            (change)="onHostChange($event)"
+            aria-label="Filtrar por organizador"
+            [disabled]="disabled()"
+          >
+            <option value="">Todos los organizadores</option>
+            @for (host of hosts(); track host._id) {
+              <option [value]="host.slug">{{ host.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="shop-filter-field">
+          <span>Destino</span>
+          <select
+            class="shop-filter-select"
+            [value]="filters().locationSlug ?? ''"
+            (change)="onLocationChange($event)"
+            aria-label="Filtrar por ubicación"
+            [disabled]="disabled()"
+          >
+            <option value="">Todas las ubicaciones</option>
+            @for (location of locations(); track location._id) {
+              <option [value]="location.slug">
+                {{ location.city ? location.city + ' · ' + location.name : location.name }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="shop-filter-field">
+          <span>Distancia</span>
+          <select
+            class="shop-filter-select"
+            [value]="filters().distanceSlug ?? ''"
+            (change)="onDistanceChange($event)"
+            aria-label="Filtrar por distancia"
+            [disabled]="disabled()"
+          >
+            <option value="">Todas las distancias</option>
+            @for (option of distanceOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }} · {{ option.description }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="shop-filter-field">
+          <span>Ordenar por</span>
+          <select
+            class="shop-filter-select"
+            [value]="filters().sort ?? defaultSort"
+            (change)="onSortChange($event)"
+            aria-label="Ordenar eventos"
+            [disabled]="disabled()"
+          >
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="shop-price-filter flex items-center gap-3 rounded-full border border-gray-300 bg-surface px-4 py-2 shadow-sm">
+          <span class="whitespace-nowrap text-xs font-medium text-gray-500">Precio</span>
+          <div class="relative h-4 w-40 min-w-[120px] sm:w-48">
+            <div class="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-200"></div>
+            <div
+              class="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-brand"
+              [style.left.%]="priceLeft()"
+              [style.right.%]="priceRight()"
+            ></div>
+            <input
+              type="range"
+              class="range-input"
+              [min]="minPrice"
+              [max]="maxPrice"
+              [step]="priceStep"
+              [value]="priceMin()"
+              [disabled]="disabled()"
+              aria-label="Precio mínimo"
+              (input)="onPriceMinInput($event)"
+              (change)="onPriceMinChange($event)"
+            />
+            <input
+              type="range"
+              class="range-input"
+              [min]="minPrice"
+              [max]="maxPrice"
+              [step]="priceStep"
+              [value]="priceMax()"
+              [disabled]="disabled()"
+              aria-label="Precio máximo"
+              (input)="onPriceMaxInput($event)"
+              (change)="onPriceMaxChange($event)"
+            />
+          </div>
+          <span class="whitespace-nowrap text-xs font-semibold text-gray-700">
+            {{ priceMin() }}–{{ priceMax() }} €
+          </span>
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            (click)="filtersReset.emit()"
+            [disabled]="disabled()"
+            class="self-start rounded-full px-3 py-2 text-sm font-medium text-brand transition-colors hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    </section>
   `
 })
 export class FilterBar {

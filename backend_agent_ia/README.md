@@ -51,7 +51,7 @@ Query del sentimiento:
 
 Ambos endpoints devuelven `{ "success": true, "message": "...", "data": { ... } }`. Sin comentarios, devuelven `state: "no_data"` y no llaman a Groq. El sentimiento incluye distribución, puntuación 0-100, temas, evolución mensual y rankings con mínimo 5 comentarios.
 
-El frontend accede a través del gateway: `GET /api/v1/agent/comments/...`. La cookie de ADMIN (`mp_access_token` por defecto) llega al servicio IA y se valida contra `JWT_SECRET`, la colección `sessions` y el rol del usuario.
+El frontend accede a través del gateway: `GET /api/v1/agent/comments/...`. La cookie de ADMIN (`mp_access_token` por defecto) llega al servicio IA y se valida contra `JWT_SECRET`, la colección `access_tokens` (jti + hash SHA-256) y el rol del usuario.
 
 ## Variables de entorno (en `backend_agent_ia/.env`)
 

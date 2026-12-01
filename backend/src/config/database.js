@@ -12,7 +12,11 @@ const Profile = require('../models/profile.model');
 const EventImage = require('../models/eventImage.model');
 const Comment = require('../models/comment.model');
 const Rating = require('../models/rating.model');
-const Session = require('../models/session.model');
+const AccessToken = require('../models/access.token.model');
+const RefreshToken = require('../models/refresh.token.model');
+const Cart = require('../models/cart.model');
+const CartItem = require('../models/cart.item.model');
+const IdempotencyKey = require('../models/idempotency.key.model');
 const { slugify } = require('../utils/slugify');
 
 async function ensureIndexes() {
@@ -27,8 +31,16 @@ async function ensureIndexes() {
     EventImage.ensureIndexes(),
     Comment.ensureIndexes(),
     Rating.ensureIndexes(),
-    Session.ensureIndexes()
+    AccessToken.ensureIndexes(),
+    RefreshToken.ensureIndexes(),
+    Cart.ensureIndexes(),
+    CartItem.ensureIndexes(),
+    IdempotencyKey.ensureIndexes()
   ]);
+}
+
+async function ensureCartVersions() {
+  await Cart.updateMany({ version: { $exists: false } }, { $set: { version: 0 } });
 }
 
 async function connectDatabase() {
@@ -40,6 +52,7 @@ async function connectDatabase() {
 
   await mongoose.connect(uri);
   await ensureIndexes();
+  await ensureCartVersions();
   console.log('MongoDB conectado');
 }
 
@@ -837,6 +850,18 @@ const users = [
     }
   },
   {
+    name: 'Cart Demo',
+    email: 'cart.demo@mudandpace.com',
+    password: 'CartDemo123',
+    role: 'USER',
+    profile: {
+      firstName: 'Cart',
+      lastName: 'Demo',
+      city: 'Barcelona',
+      country: 'España'
+    }
+  },
+  {
     name: 'Usuario Demo',
     email: 'user@mudandpace.com',
     password: generatePassword(),
@@ -895,6 +920,9 @@ async function seedDatabase() {
   await Location.deleteMany({});
   await Event.deleteMany({});
   await Departure.deleteMany({});
+  await CartItem.deleteMany({});
+  await Cart.deleteMany({});
+  await IdempotencyKey.deleteMany({});
 
   await Host.insertMany(hosts, { timestamps: false });
   await Category.insertMany(categories, { timestamps: false });

@@ -8,7 +8,8 @@ function isSilentErrorUrl(url: string): boolean {
     url.includes('/agent/weather') ||
     url.includes('/agent/activities') ||
     (url.includes('/agent/comments/') && url.endsWith('/summary')) ||
-    url.includes('/auth/refresh')
+    url.includes('/auth/refresh') ||
+    url.includes('/auth/logout')
   );
 }
 
@@ -22,6 +23,12 @@ const CODE_MESSAGES: Record<string, string> = {
   COMMENT_ALREADY_ACTIVE: 'El comentario no está en la papelera.',
   DEPARTURE_NOT_COMPLETED: 'Podrás comentar o valorar cuando la salida haya finalizado.',
   DEPARTURE_NOT_COMMENTABLE: 'La salida no admite comentarios en este momento.',
+  DEPARTURE_NOT_AVAILABLE: 'Esta salida ya no está disponible.',
+  INSUFFICIENT_STOCK: 'No quedan plazas disponibles para esta salida.',
+  CART_VERSION_CONFLICT: 'El carrito ha cambiado en otra pestaña. Se ha actualizado; revisa antes de repetir.',
+  IDEMPOTENCY_REQUIRED: 'No se pudo identificar esta acción. Inténtalo de nuevo.',
+  IDEMPOTENCY_KEY_REUSED: 'Esta acción ya se usó con otros datos. Inténtalo de nuevo.',
+  IDEMPOTENCY_IN_PROGRESS: 'Hay otra petición igual en curso. Espera un momento e inténtalo de nuevo.',
   EVENT_NOT_COMMENTABLE: 'El evento no admite comentarios en este momento.',
   RATING_UNAUTHENTICATED: 'Debes iniciar sesión para valorar esta salida.',
   RATING_NOT_FOUND: 'Todavía no tienes una valoración en esta salida.',

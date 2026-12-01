@@ -37,6 +37,29 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
     <div class="shop-landing paper-texture">
       <app-shop-hero [queryParams]="shopQueryParams()" />
 
+      <section class="shop-quick-access border-b border-gray-200 bg-surface/60">
+        <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand">Explora MudAndPace</p>
+            <p class="mt-1 text-sm text-gray-600">
+              Carreras, organizadores y destinos de montaña en un solo lugar.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a
+              [routerLink]="['/shop/experiences']"
+              [queryParams]="shopQueryParams()"
+              class="shop-quick-link"
+            >
+              Ver catálogo completo
+            </a>
+            <a href="#categorias" class="shop-quick-link shop-quick-link-secondary">Categorías</a>
+            <a href="#organizadores" class="shop-quick-link shop-quick-link-secondary">Organizadores</a>
+            <a href="#destinos" class="shop-quick-link shop-quick-link-secondary">Destinos</a>
+          </div>
+        </div>
+      </section>
+
       <div class="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:px-8">
         <div class="space-y-14">
         @if (store.catalogueLoading()) {
@@ -45,12 +68,19 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
           <app-error-state [message]="store.catalogueError()!" (retry)="loadCatalogue()" />
         } @else {
           @if (store.categories().length > 0) {
-            <section>
+            <section id="categorias" class="scroll-mt-24">
               <div class="mb-5 flex items-end justify-between gap-4">
                 <div>
                   <h2 class="font-display text-2xl font-bold text-brand sm:text-3xl">Explora por categoría</h2>
                   <p class="mt-1 text-sm text-gray-500">Encuentra el tipo de carrera que buscas.</p>
                 </div>
+                <a
+                  [routerLink]="['/shop/experiences']"
+                  [queryParams]="shopQueryParams()"
+                  class="shop-section-link"
+                >
+                  Ver catálogo
+                </a>
               </div>
               <div class="px-2">
                 <app-carousel [items]="store.categories()">
@@ -63,12 +93,19 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
           }
 
           @if (store.hosts().length > 0) {
-            <section>
+            <section id="organizadores" class="scroll-mt-24">
               <div class="mb-5 flex items-end justify-between gap-4">
                 <div>
                   <h2 class="font-display text-2xl font-bold text-brand sm:text-3xl">Conoce a los organizadores</h2>
                   <p class="mt-1 text-sm text-gray-500">Descubre quién está detrás de cada evento.</p>
                 </div>
+                <a
+                  [routerLink]="['/shop/experiences']"
+                  [queryParams]="shopQueryParams()"
+                  class="shop-section-link"
+                >
+                  Ver catálogo
+                </a>
               </div>
               <div class="px-2">
                 <app-carousel [items]="store.hosts()">
@@ -81,12 +118,19 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
           }
 
           @if (store.locations().length > 0) {
-            <section>
+            <section id="destinos" class="scroll-mt-24">
               <div class="mb-5 flex items-end justify-between gap-4">
                 <div>
                   <h2 class="font-display text-2xl font-bold text-brand sm:text-3xl">Destinos para correr</h2>
                   <p class="mt-1 text-sm text-gray-500">Elige un lugar y explora sus experiencias.</p>
                 </div>
+                <a
+                  [routerLink]="['/shop/experiences']"
+                  [queryParams]="shopQueryParams()"
+                  class="shop-section-link"
+                >
+                  Ver catálogo
+                </a>
               </div>
               <div class="px-2">
                 <app-carousel [items]="store.locations()">
@@ -123,9 +167,9 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
               <a
                 [routerLink]="['/shop/experiences']"
                 [queryParams]="shopQueryParams()"
-                class="shrink-0 text-sm font-medium text-accent transition-colors hover:text-brand hover:underline"
-              >
-                Ver todas
+                  class="shop-section-link"
+                >
+                  Ver todas
               </a>
             </div>
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

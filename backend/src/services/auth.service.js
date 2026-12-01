@@ -2,12 +2,15 @@ const crypto = require('crypto');
 const mongoose = require('mongoose');
 const userRepository = require('../repositories/user.repository');
 const profileRepository = require('../repositories/profile.repository');
-const sessionRepository = require('../repositories/session.repository');
+const accessTokenRepository = require('../repositories/access.token.repository');
+const refreshTokenRepository = require('../repositories/refresh.token.repository');
 const { AppError, normalizeAppError } = require('../utils/appError');
 const {
   signAccessToken,
   signRefreshToken,
+  verifyAccessTokenAllowExpired,
   verifyRefreshToken,
+  verifyRefreshTokenAllowExpired,
   hashToken,
   normalizeRole
 } = require('../utils/jwt');
@@ -38,23 +41,83 @@ class AuthService {
     return { user, profile };
   }
 
+  tokenMeta(meta = {}) {
+    return {
+      ip: meta.ip || null,
+      userAgent: meta.userAgent || null
+    };
+  }
+
+  async issueAccessToken(user, familyId, meta = {}) {
+    const access = signAccessToken(user);
+
+    await accessTokenRepository.create({
+      userId: user._id,
+      jti: access.jti,
+      tokenHash: hashToken(access.token),
+      familyId,
+      expiresAt: new Date(access.expiresAt),
+      ...this.tokenMeta(meta)
+    });
+
+    return access;
+  }
+
+  async issueRefreshToken(user, familyId, meta = {}) {
+    const refresh = signRefreshToken(user);
+
+    await refreshTokenRepository.create({
+      userId: user._id,
+      jti: refresh.jti,
+      tokenHash: hashToken(refresh.token),
+      familyId,
+      expiresAt: new Date(refresh.expiresAt),
+      ...this.tokenMeta(meta)
+    });
+
+    return refresh;
+  }
+
+  async issueTokens(user, meta = {}) {
+    const familyId = crypto.randomUUID();
+    const access = await this.issueAccessToken(user, familyId, meta);
+    const refresh = await this.issueRefreshToken(user, familyId, meta);
+
+    return {
+      accessToken: access.token,
+      refreshToken: refresh.token,
+      expiresAt: access.expiresAt,
+      refreshExpiresAt: refresh.expiresAt,
+      familyId
+    };
+  }
+
   async login(data, meta = {}) {
     try {
       const { user, profile } = await this.authenticateCredentials(data);
-      const session = signAccessToken(user);
+      const role = normalizeRole(user.role);
 
-      await sessionRepository.create({
-        userId: user._id,
-        jti: session.jti,
-        tokenHash: hashToken(session.token),
-        expiresAt: new Date(session.expiresAt),
-        ip: meta.ip || null,
-        userAgent: meta.userAgent || null
-      });
+      if (role === 'USER') {
+        const tokens = await this.issueTokens(user, meta);
+
+        return {
+          ...tokens,
+          role: 'USER',
+          user: toPublicUser(user, profile)
+        };
+      }
+
+      if (role !== 'ADMIN') {
+        throw new AppError('Este acceso es solo para administradores', 403, 'INVALID_ROLE');
+      }
+
+      const familyId = crypto.randomUUID();
+      const refresh = await this.issueRefreshToken(user, familyId, meta);
 
       return {
-        token: session.token,
-        expiresAt: session.expiresAt,
+        refreshToken: refresh.token,
+        refreshExpiresAt: refresh.expiresAt,
+        role: 'ADMIN',
         user: toPublicUser(user, profile)
       };
     } catch (error) {
@@ -70,38 +133,10 @@ class AuthService {
         throw new AppError('Este acceso es solo para usuarios', 403, 'INVALID_ROLE');
       }
 
-      const familyId = crypto.randomUUID();
-      const access = signAccessToken(user);
-      const refresh = signRefreshToken(user);
-
-      await Promise.all([
-        sessionRepository.create({
-          userId: user._id,
-          jti: access.jti,
-          tokenHash: hashToken(access.token),
-          expiresAt: new Date(access.expiresAt),
-          ip: meta.ip || null,
-          userAgent: meta.userAgent || null,
-          kind: 'access',
-          familyId
-        }),
-        sessionRepository.create({
-          userId: user._id,
-          jti: refresh.jti,
-          tokenHash: hashToken(refresh.token),
-          expiresAt: new Date(refresh.expiresAt),
-          ip: meta.ip || null,
-          userAgent: meta.userAgent || null,
-          kind: 'refresh',
-          familyId
-        })
-      ]);
+      const tokens = await this.issueTokens(user, meta);
 
       return {
-        accessToken: access.token,
-        refreshToken: refresh.token,
-        expiresAt: access.expiresAt,
-        refreshExpiresAt: refresh.expiresAt,
+        ...tokens,
         user: toPublicUser(user, profile)
       };
     } catch (error) {
@@ -109,20 +144,24 @@ class AuthService {
     }
   }
 
-  async refresh(refreshToken, meta = {}) {
+  async refresh(refreshToken, meta = {}, expectedRole = null) {
     try {
       if (typeof refreshToken !== 'string' || !refreshToken.trim()) {
         throw new AppError('Authentication required', 401, 'AUTHENTICATION_REQUIRED');
       }
 
-      const payload = verifyRefreshToken(refreshToken.trim());
+      const token = refreshToken.trim();
+      const payload = verifyRefreshToken(token);
 
       if (!payload.sub || !mongoose.isValidObjectId(payload.sub) || !payload.jti) {
         throw new AppError('Authentication required', 401, 'AUTHENTICATION_REQUIRED');
       }
 
-      const session = await sessionRepository.findActiveRefreshByJti(payload.jti);
-      if (!session || String(session.userId) !== String(payload.sub)) {
+      const refreshSession = await refreshTokenRepository.findActiveByJti(
+        payload.jti,
+        hashToken(token)
+      );
+      if (!refreshSession || String(refreshSession.userId) !== String(payload.sub)) {
         throw new AppError('Invalid token', 401, 'INVALID_TOKEN');
       }
 
@@ -135,42 +174,18 @@ class AuthService {
         throw new AppError('Invalid token', 401, 'INVALID_TOKEN');
       }
 
-      await sessionRepository.revokeByFamily(session.familyId);
+      if (expectedRole && normalizeRole(user.role) !== expectedRole) {
+        throw new AppError('Invalid token', 401, 'INVALID_TOKEN');
+      }
 
-      const familyId = crypto.randomUUID();
-      const access = signAccessToken(user);
-      const refresh = signRefreshToken(user);
-
-      await Promise.all([
-        sessionRepository.create({
-          userId: user._id,
-          jti: access.jti,
-          tokenHash: hashToken(access.token),
-          expiresAt: new Date(access.expiresAt),
-          ip: meta.ip || null,
-          userAgent: meta.userAgent || null,
-          kind: 'access',
-          familyId
-        }),
-        sessionRepository.create({
-          userId: user._id,
-          jti: refresh.jti,
-          tokenHash: hashToken(refresh.token),
-          expiresAt: new Date(refresh.expiresAt),
-          ip: meta.ip || null,
-          userAgent: meta.userAgent || null,
-          kind: 'refresh',
-          familyId
-        })
-      ]);
-
+      await accessTokenRepository.deleteByFamily(refreshSession.familyId);
+      const access = await this.issueAccessToken(user, refreshSession.familyId, meta);
       const profile = await profileRepository.findByUserId(user._id);
 
       return {
         accessToken: access.token,
-        refreshToken: refresh.token,
         expiresAt: access.expiresAt,
-        refreshExpiresAt: refresh.expiresAt,
+        refreshExpiresAt: new Date(refreshSession.expiresAt).toISOString(),
         user: toPublicUser(user, profile)
       };
     } catch (error) {
@@ -178,14 +193,51 @@ class AuthService {
     }
   }
 
-  async logout(jti, familyId) {
+  async logout({ accessToken, refreshToken } = {}) {
     try {
-      if (!jti) {
-        throw new AppError('Authentication required', 401, 'AUTHENTICATION_REQUIRED');
+      const accessSessions = [];
+      const refreshSessions = [];
+
+      if (typeof accessToken === 'string' && accessToken.trim()) {
+        const token = accessToken.trim();
+        try {
+          const payload = verifyAccessTokenAllowExpired(token);
+          if (payload.sub && payload.jti) {
+            const session = await accessTokenRepository.findByJti(payload.jti, hashToken(token));
+            if (session && String(session.userId) === String(payload.sub)) {
+              accessSessions.push(session);
+            }
+          }
+        } catch {}
       }
 
-      await sessionRepository.revokeByJti(jti);
-      await sessionRepository.revokeByFamily(familyId);
+      if (typeof refreshToken === 'string' && refreshToken.trim()) {
+        const token = refreshToken.trim();
+        try {
+          const payload = verifyRefreshTokenAllowExpired(token);
+          if (payload.sub && payload.jti) {
+            const session = await refreshTokenRepository.findByJti(payload.jti, hashToken(token));
+            if (session && String(session.userId) === String(payload.sub)) {
+              refreshSessions.push(session);
+            }
+          }
+        } catch {}
+      }
+
+      const familyIds = [
+        ...new Set(
+          [...accessSessions, ...refreshSessions]
+            .map((session) => session.familyId)
+            .filter(Boolean)
+        )
+      ];
+
+      await Promise.all([
+        ...accessSessions.map((session) => accessTokenRepository.deleteByJti(session.jti)),
+        ...refreshSessions.map((session) => refreshTokenRepository.deleteByJti(session.jti)),
+        ...familyIds.map((familyId) => accessTokenRepository.deleteByFamily(familyId)),
+        ...familyIds.map((familyId) => refreshTokenRepository.deleteByFamily(familyId))
+      ]);
 
       return { message: 'Sesión cerrada correctamente' };
     } catch (error) {

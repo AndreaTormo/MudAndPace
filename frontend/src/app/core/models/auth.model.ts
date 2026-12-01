@@ -34,6 +34,7 @@ export interface AdminProfile {
 
 export interface AuthSession {
   expiresAt: string;
+  refreshExpiresAt: string;
   user: AuthUser;
 }
 

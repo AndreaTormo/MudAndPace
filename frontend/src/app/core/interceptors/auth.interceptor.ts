@@ -60,7 +60,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           next(req.clone({ context: req.context.set(RETRY_AFTER_REFRESH, true) }))
         ),
         catchError(() => {
-          auth.clear();
+          auth.terminateSession();
           redirectToLogin(router);
           return throwError(() => error);
         })

@@ -1,12 +1,51 @@
+name: trail-running-api
+
 services:
   mongodb:
     image: mongo:8
     container_name: trail-running-mongodb
     restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
       - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongodb-init:
+    image: mongo:8
+    container_name: trail-running-mongodb-init
+    restart: "no"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    entrypoint:
+      - bash
+      - -c
+      - |
+        mongosh --host mongodb:27017 --quiet --eval '
+          try {
+            rs.status();
+            print("Replica set ya inicializado");
+          } catch (error) {
+            rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] });
+            print("Replica set inicializado");
+          }
+          let tries = 0;
+          while (!db.hello().isWritablePrimary && tries < 60) {
+            sleep(200);
+            tries++;
+          }
+          if (!db.hello().isWritablePrimary) {
+            print("ERROR: el replica set no ha llegado a PRIMARY");
+            quit(1);
+          }
+          print("Replica set PRIMARY");
+        '
 
 volumes:
   mongodb_data:

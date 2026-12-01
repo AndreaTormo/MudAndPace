@@ -6,13 +6,14 @@ import { AuthStore } from '../../core/stores/auth.store';
 import { Navbar } from '../../shared/components/navbar/navbar';
 import { Sidebar } from '../../shared/components/sidebar/sidebar';
 import { Loader } from '../../shared/components/loader/loader';
+import { CartPanel } from '../../shared/components/cart-panel/cart-panel';
 import { ChatWidget } from '../../shared/components/chat-widget/chat-widget';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, Navbar, Sidebar, Loader, ChatWidget],
+  imports: [RouterOutlet, Navbar, Sidebar, Loader, CartPanel, ChatWidget],
   template: `
     <div class="min-h-screen bg-gray-50" [class.admin-shell]="isAdminShell()">
       <div class="mountain-backdrop" aria-hidden="true"></div>
@@ -21,13 +22,14 @@ import { ChatWidget } from '../../shared/components/chat-widget/chat-widget';
         <app-navbar [overlay]="isShopHome()" />
         <app-loader />
         <div class="flex">
-          @if (!isShopHome()) {
+          @if (isAdminShell()) {
             <app-sidebar />
           }
           <main class="min-w-0 flex-1">
             <router-outlet />
           </main>
         </div>
+        <app-cart-panel />
         @defer (on idle) {
           <app-chat-widget />
         }
@@ -51,12 +53,6 @@ export class MainLayout {
 
   private readonly isAdmin = this.auth.isAdmin;
   protected readonly isAdminShell = computed(() => this.isAdmin() && !this.isShopHome());
-
-  constructor() {
-    if (this.auth.isAuthenticated()) {
-      this.auth.refreshMe().subscribe({ error: () => undefined });
-    }
-  }
 
   private readonly redirectOnExpiry = effect(() => {
     if (this.auth.sessionExpired() && !this.router.url.startsWith('/auth')) {

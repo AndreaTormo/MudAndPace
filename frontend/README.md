@@ -76,20 +76,22 @@ reciben inputs/emiten outputs.
 | `/auth/reset-password` | Público | Nueva contraseña |
 | `/` | Autenticado | Redirige a `/shop` |
 | `/shop` | Autenticado | Landing con hero |
-| `/events` | Autenticado | Listado |
-| `/events/:id` | Autenticado | Detalle |
+| `/events` | `ADMIN` | Listado |
+| `/events/:id` | `ADMIN` | Detalle |
 | `/events/create` | `ADMIN` | Crear evento |
 | `/events/:id/edit` | `ADMIN` | Editar evento |
 | `/events/trash` | `ADMIN` | Papelera |
 | `/profile` | Autenticado | Perfil |
 
+Los usuarios `USER` solo acceden a `/shop/**` y `/profile`; cualquier otra ruta se redirige a `/shop`.
+
 ## Autenticación
 
-- `AuthStore` persiste token + usuario + `expiresAt` en `localStorage` (`mudandpace.auth`): la UI arranca rápido desde la caché y `MainLayout` refresca con `GET /auth/me`.
-- `authInterceptor` añade `Authorization: Bearer <token>`; si el token ya caducó aborta antes de enviar (clear + redirect sin popup). En un 401: login/registro no hacen nada (credenciales), logout solo limpia, el resto limpia y redirige a `/auth/login` con `returnUrl`.
-- Expiración por timer en cliente: marca `sessionExpired` y `MainLayout` redirige con `returnUrl`.
-- `errorInterceptor` traduce los errores de la API al español (401/403, red, timeout, respuestas inválidas, details de Zod).
-- `AuthStore.isAuthenticated()` comprueba además la expiración del token.
+- `AuthStore` no guarda la sesión en `localStorage`: `bootstrap()` (APP_INITIALIZER) llama a `POST /auth/refresh` y hidrata `user`, `canManage`, `expiresAt` y `refreshExpiresAt` desde el servidor antes de los guards.
+- Las cookies httpOnly las envía el navegador (`withCredentials: true`). En un 401: login/registro y `/auth/refresh` no reintentan; logout limpia; el resto renueva una vez, reenvía la petición y, si falla, llama a `terminateSession()` y redirige a `/auth/login` con `returnUrl`.
+- Expiración por timer en cliente: el access se renueva cada hora; al llegar a `refreshExpiresAt` (7d) se llama a `POST /auth/logout`, se limpia el estado y se marca `sessionExpired`; `MainLayout` redirige con `returnUrl`.
+- `errorInterceptor` traduce los errores de la API al español (401/403, red, timeout, respuestas inválidas, details de Zod); `/auth/refresh` y `/auth/logout` son silenciosos.
+- `AuthStore.isAuthenticated()` exige estado hidratado y `expiresAt` y `refreshExpiresAt` futuros.
 - La UI oculta las acciones de administración a `USER`, pero la autorización real está en la API.
 
 ## Variables de entorno
@@ -108,6 +110,7 @@ reciben inputs/emiten outputs.
 
 - Login, registro, verificación de email, reenvío, olvido y reset de contraseña.
 - Perfil editable: nombre, datos personales, avatar por URL o subida de foto y logout. El navbar y el perfil reflejan el cambio al instante.
+- Carrito de salidas en la navbar (icono con contador y panel lateral): añadir desde el detalle, cambiar cantidades y vaciar. La compra todavía no está implementada.
 - Listado de eventos con filtros (estado, categoría, ubicación, distancia, fechas) y búsqueda por ID
   hexadecimal de 24 caracteres.
 - Selector `Lista | Calendario` en `/events` solo para `ADMIN`. El calendario es mensual en escritorio

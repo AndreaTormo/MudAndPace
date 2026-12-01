@@ -40,6 +40,10 @@ function validateId(id, message = 'ID de salida inválido') {
   return parsed.data;
 }
 
+function computeStock(departure) {
+  return Math.max(0, Number(departure.capacity) - Number(departure.bookedParticipants ?? 0));
+}
+
 function serializeDeparture(departure, rating = null) {
   const plain = typeof departure.toObject === 'function'
     ? departure.toObject({ virtuals: true })
@@ -47,7 +51,7 @@ function serializeDeparture(departure, rating = null) {
 
   return {
     ...plain,
-    spotsLeft: Math.max(0, plain.capacity - plain.bookedParticipants),
+    spotsLeft: computeStock(plain),
     rating: rating ?? { average: null, total: 0, mine: null }
   };
 }
@@ -152,6 +156,43 @@ class DepartureService {
         throw new AppError('Salida no encontrada', 404, 'DEPARTURE_NOT_FOUND');
       }
       return serializeDeparture(departure);
+    } catch (error) {
+      throw normalizeAppError(error);
+    }
+  }
+
+  async assertAvailable(rawId, quantity = 1) {
+    try {
+      const id = validateId(rawId);
+
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new AppError('Datos de entrada inválidos', 400, 'VALIDATION_ERROR', [
+          { path: 'quantity', message: 'quantity debe ser un entero mayor o igual que 1' }
+        ]);
+      }
+
+      const departure = await repository.findById(id);
+      if (!departure) {
+        throw new AppError('Salida no encontrada', 404, 'DEPARTURE_NOT_FOUND');
+      }
+
+      const event = departure.event;
+      const unavailable =
+        !departure.isActive ||
+        ['cancelled', 'completed'].includes(departure.status) ||
+        new Date(departure.endDatetime).getTime() <= Date.now() ||
+        Boolean(event && (event.status !== 'published' || !event.isActive));
+
+      if (unavailable) {
+        throw new AppError('La salida no está disponible', 409, 'DEPARTURE_NOT_AVAILABLE');
+      }
+
+      const stock = computeStock(departure);
+      if (quantity > stock) {
+        throw new AppError('No hay suficientes plazas disponibles', 409, 'INSUFFICIENT_STOCK');
+      }
+
+      return { price: departure.price, stock };
     } catch (error) {
       throw normalizeAppError(error);
     }

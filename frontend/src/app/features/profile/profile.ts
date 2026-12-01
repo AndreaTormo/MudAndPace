@@ -245,14 +245,7 @@ export class ProfilePage implements OnInit {
     ]
   });
 
-  async ngOnInit(): Promise<void> {
-    if (!this.user()) {
-      try {
-        await firstValueFrom(this.auth.refreshMe());
-      } catch {
-        return;
-      }
-    }
+  ngOnInit(): void {
     void this.load();
   }
 

@@ -4,10 +4,12 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  inject,
   input,
   signal
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthStore } from '../../../../core/stores/auth.store';
 import { resolveAssetUrl } from '../../../../shared/utils/asset.util';
 import { MountainDivider } from '../mountain-divider/mountain-divider';
 
@@ -83,7 +85,8 @@ const CAROUSEL_VERSION = '20261117';
             class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start"
           >
             <a
-              routerLink="/events"
+              [routerLink]="primaryCtaLink()"
+              [queryParams]="primaryCtaQueryParams()"
               class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-cream px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-[#E4DED0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream motion-reduce:transition-none"
             >
               Ver próximas salidas
@@ -176,7 +179,15 @@ const CAROUSEL_VERSION = '20261117';
   `
 })
 export class ShopHero implements OnInit, OnDestroy {
+  private readonly auth = inject(AuthStore);
+
   readonly queryParams = input<Record<string, string>>({});
+  protected readonly primaryCtaLink = computed(() =>
+    this.auth.isAdmin() ? '/events' : '/shop/experiences'
+  );
+  protected readonly primaryCtaQueryParams = computed(() =>
+    this.auth.isAdmin() ? undefined : this.queryParams()
+  );
   protected readonly images = HERO_IMAGES.map((url) => resolveAssetUrl(`${url}?v=${CAROUSEL_VERSION}`));
   protected readonly activeIndex = signal(0);
   protected readonly hovering = signal(false);

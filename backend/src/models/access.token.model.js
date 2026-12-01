@@ -1,0 +1,22 @@
+const mongoose = require('mongoose');
+
+const accessTokenSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    jti: { type: String, required: true, unique: true },
+    tokenHash: { type: String, required: true, select: false },
+    familyId: { type: String, required: true, index: true },
+    expiresAt: { type: Date, required: true },
+    ip: { type: String, default: null },
+    userAgent: { type: String, default: null }
+  },
+  {
+    collection: 'access_tokens',
+    timestamps: { createdAt: 'created_At', updatedAt: 'updated_at' },
+    versionKey: false
+  }
+);
+
+accessTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+module.exports = mongoose.model('AccessToken', accessTokenSchema);

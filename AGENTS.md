@@ -40,7 +40,7 @@ npm run build                    # typecheck + build de producción
 
 La IA es un servidor independiente. El frontend solo habla con el gateway: `AI_API_URL` y `API_URL` apuntan a `http://localhost:4000/api/v1`. El gateway enruta `/api/v1/agent/**` al puerto 3001 y el resto de `/api/v1/**` y `/uploads/**` al puerto 3000. Ambos backends confían en `X-Forwarded-For` (`trust proxy = 1`) para mantener los rate limits por IP real.
 
-La IA también genera el resumen de comentarios y el análisis de sentimiento. Los comentarios CRUD siguen en el backend principal (`/api/v1/departures/:departureId/comments`), pero todo lo que llama a Groq vive en `backend_agent_ia/`: `GET /api/v1/agent/comments/:departureId/summary` (público) y `GET /api/v1/agent/comments/sentiment` (solo ADMIN, validado dentro de IA con `JWT_SECRET`, sesiones y rol). La IA lee comentarios y valoraciones de la misma MongoDB y persiste resultados en `ai_comment_summaries` y `ai_sentiment_analyses`; usa fingerprint versionado (`sentiment:v2`) para recalcular solo cuando cambian los datos. El informe separa sentimiento de comentarios y de opiniones de valoraciones, añade media/distribución de notas y rankings por modalidad (`variants`). El frontend muestra el resumen en `app-comment-section` (bajo `app-rating-panel`) y el dashboard en `/admin/analytics`. `backend_agent_ia` tiene `npm test` con Jest.
+La IA también genera el resumen de comentarios y el análisis de sentimiento. Los comentarios CRUD siguen en el backend principal (`/api/v1/departures/:departureId/comments`), pero todo lo que llama a Groq vive en `backend_agent_ia/`: `GET /api/v1/agent/comments/:departureId/summary` (público) y `GET /api/v1/agent/comments/sentiment` (solo ADMIN, validado dentro de IA con `JWT_SECRET`, la colección `access_tokens` y el rol). La IA lee comentarios y valoraciones de la misma MongoDB y persiste resultados en `ai_comment_summaries` y `ai_sentiment_analyses`; usa fingerprint versionado (`sentiment:v2`) para recalcular solo cuando cambian los datos. El informe separa sentimiento de comentarios y de opiniones de valoraciones, añade media/distribución de notas y rankings por modalidad (`variants`). El frontend muestra el resumen en `app-comment-section` (bajo `app-rating-panel`) y el dashboard en `/admin/analytics`. `backend_agent_ia` tiene `npm test` con Jest.
 
 `backend/` tiene `npm test` con Jest para servicios de comentarios y valoraciones. `backend_agent_ia/` tiene `npm test` con Jest para el resumen y el sentimiento. El frontend se verifica con `npm run build`.
 
@@ -77,12 +77,12 @@ Flujo fijo: `routes/ → controllers/ → services/ → repositories/ → models
 
 ### Autenticación y autorización
 
-- Público: `POST /api/v1/auth/login`, `POST /api/v1/users/register`, `GET /health` y `/uploads`.
-- Todo lo demás bajo `/api/v1` requiere `Authorization: Bearer <token>`.
-- JWT HS256 con `jsonwebtoken`, `JWT_SECRET`, `JWT_EXPIRES_IN` (1h por defecto). Sin refresh token.
-- El token incluye `sub` (ID de usuario), `role`, `ver` (`tokenVersion`) y `jti`. Cada login crea una sesión en la colección `sessions` con el hash SHA-256 del token; `POST /auth/logout` la revoca y el token deja de ser válido.
-- `authenticate.middleware.js` comprueba token, sesión activa por `jti` (no revocada y no expirada), usuario existente, `isActive`/`status` y `tokenVersion`.
-- El rol es un campo simple en `User` (`role: 'USER' | 'ADMIN'`). Se valida en el login, se firma en el JWT y se vuelve a comprobar en `authenticate`.
+- Público: `POST /api/v1/auth/login`, `POST /api/v1/auth/user/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `POST /api/v1/users/register`, `GET /health` y `/uploads`.
+- Todo lo demás bajo `/api/v1` requiere la cookie httpOnly de access (`user_access_token` o `mp_access_token`) o `Authorization: Bearer <token>`.
+- JWT HS256 con `jsonwebtoken`, `JWT_SECRET`, `JWT_EXPIRES_IN` (1h para access, 7d fijos para refresh, sin renovación automática ni rotación).
+- El token incluye `sub` (ID de usuario), `type`, `ver` (`tokenVersion`) y `jti`. Los hashes SHA-256 se guardan en dos colecciones: `access_tokens` y `refresh_tokens`. `POST /auth/logout` borra ambos documentos y limpia las cookies; funciona aunque el refresh esté caducado.
+- `authenticate.middleware.js` comprueba la cookie de access contra `access_tokens` (jti + hash + expiración), valida usuario existente, `isActive`/`status` y `tokenVersion`, y hidrata `req.user` llamando a `AuthService.me()`.
+- El rol es un campo simple en `User` (`role: 'USER' | 'ADMIN'`). Se valida en el login y se vuelve a comprobar en `authenticate` y en `refresh`.
 - `authorize.middleware.js` centraliza la autorización: `authorize()` exige `ADMIN`; `authorize('id')` permite el propio usuario o `ADMIN`. El 404 de rutas desconocidas vive en `validate.middleware.js` (`validate.notFound`).
 - Passwords con `bcryptjs`, 12 rondas. Reglas: 8–72 caracteres, mayúscula, minúscula y número.
 - `GET /auth/me` (autenticado) devuelve el usuario del token para refrescar la sesión en el frontend; `GET /profile/me` sigue siendo el perfil editable.
@@ -94,10 +94,10 @@ Endpoints de auth (`/api/v1/auth`):
 | POST | `/login` | Público |
 | POST | `/user/login` | Público (USER) |
 | POST | `/refresh` | Público |
-| POST | `/logout` | Autenticado |
+| POST | `/logout` | Público (best-effort) |
 | GET | `/me` | Autenticado |
 
-Rate limiting: 30 peticiones/15 min por IP en auth; 10/15 min en login. Superarlo devuelve 429 `TOO_MANY_REQUESTS`. Login USER usa `user_access_token`/`user_refresh_token`; ADMIN conserva `mp_access_token`. Login, refresh y logout limpian las cookies legacy `access_token` y `session_id` en `/api/v1` y `/`.
+Rate limiting: 30 peticiones/15 min por IP en auth; 10/15 min en login. Superarlo devuelve 429 `TOO_MANY_REQUESTS`. `POST /api/v1/auth/login` enruta según el rol del usuario y funciona desde la pantalla de login estándar; `POST /api/v1/auth/user/login` sigue siendo exclusivo de USER. Login USER usa `user_access_token`/`user_refresh_token`; ADMIN recibe solo `mp_refresh_token` y obtiene `mp_access_token` al llamar a `/auth/refresh`. `/auth/refresh` emite solo un access nuevo y devuelve `refreshExpiresAt`; no renueva ni rota el refresh. Login, refresh y logout limpian las cookies legacy `access_token` y `session_id` en `/api/v1` y `/`.
 
 Endpoints de usuarios (`/api/v1/users`):
 
@@ -191,17 +191,17 @@ Página → Store (signals) → Service (único que conoce la URL) → `ApiServi
 - Componentes standalone + `ChangeDetectionStrategy.OnPush` + plantilla inline (sin `.html` por componente). Estilos en `src/styles.css`.
 - Estado con Angular signals (sin NgRx), expuestos vía `.asReadonly()`.
 - Rutas lazy con `loadComponent`.
-- `app.config.ts` registra `withInterceptors([loadingInterceptor, errorInterceptor, authInterceptor])`.
-- `auth.interceptor.ts` no gestiona tokens: las cookies `httpOnly` las envía el navegador. En un 401: en credenciales, logout o refresh no reintenta; en el resto llama una sola vez a `AuthStore.refreshSession()`, vuelve a enviar la petición con un flag anti-bucles y, si falla, limpia y redirige a `/auth/login` con `returnUrl`.
-- `error.interceptor.ts` muestra mensajes en español, incluidos 401/403, red (status 0), timeout, respuestas inválidas y el desglose `details` de Zod; `/auth/refresh` es silencioso.
-- `AuthStore` persiste únicamente `expiresAt` y `username` en `localStorage` (`mudandpace.session`); el usuario completo y `canManage` se hidratan en memoria desde `GET /auth/me` al arrancar (`MainLayout`). Programa un timer de expiración que marca `sessionExpired` (el effect de `MainLayout` redirige con `returnUrl`). Expone `user`, `username`, `canManage`, `isAdmin` e `isAuthenticated()`. `isAuthenticated` solo comprueba `expiresAt` con `Date.now()`, porque las cookies no son legibles desde JS.
+- `app.config.ts` registra `withInterceptors([loadingInterceptor, errorInterceptor, authInterceptor])` y un `APP_INITIALIZER` que espera a `AuthStore.bootstrap()` antes de ejecutar los guards.
+- `auth.interceptor.ts` no gestiona tokens: las cookies `httpOnly` las envía el navegador. En un 401: en credenciales, logout o refresh no reintenta; en el resto llama una sola vez a `AuthStore.refreshSession()`, vuelve a enviar la petición con un flag anti-bucles y, si falla, llama a `AuthStore.terminateSession()` y redirige a `/auth/login` con `returnUrl`.
+- `error.interceptor.ts` muestra mensajes en español, incluidos 401/403, red (status 0), timeout, respuestas inválidas y el desglose `details` de Zod; `/auth/refresh` y `/auth/logout` son silenciosos.
+- `AuthStore` no guarda nada de la sesión en `localStorage` (solo permanecen `mudandpace.theme` y `mudandpace.events.view`). Al arrancar, `bootstrap()` llama a `POST /auth/refresh` para hidratar `user`, `username`, `canManage`, `expiresAt` y `refreshExpiresAt` desde el servidor. Programa un timer de access que renueva solo el access, y un timer de refresh: al llegar a `refreshExpiresAt` (7d) llama a `POST /auth/logout`, limpia el estado y marca `sessionExpired` (el effect de `MainLayout` redirige con `returnUrl`). Expone `ready`, `user`, `username`, `canManage`, `isAdmin` e `isAuthenticated()`.
 
 ### Rutas y guards
 
 - `/auth` → `AuthLayout` con login y registro.
 - `/` → `MainLayout` protegido por `authGuard`; redirige a `/shop`.
 - `/profile` → perfil del usuario autenticado.
-- `/admin/profiles` → listado de perfiles para `ADMIN`, protegido por `adminGuard` (espera a `refreshMe()` si aún no hay usuario en memoria).
+- `/admin/profiles` → listado de perfiles para `ADMIN`, protegido por `adminGuard` (usa la sesión hidratada por `bootstrap()`).
 - `/admin/comments` → listado y moderación de comentarios para `ADMIN`, protegido por `adminGuard`.
 - `/events` → lista; `/events/:id` → detalle; `/events/create`, `/events/:id/edit` y `/events/trash` protegidos por `adminGuard`.
 - `guestGuard` evita que un usuario autenticado vuelva a login/registro/olvido.
@@ -234,9 +234,9 @@ Página → Store (signals) → Service (único que conoce la URL) → `ApiServi
 - Campos del perfil: `firstName`, `lastName`, `phone`, `avatarUrl`, `city`, `country`, `birthDate`. El avatar admite una URL externa o una imagen subida con `POST /profile/me/avatar`, que se guarda en `/uploads/avatars/<userId>/`. Si falta o no carga, la UI muestra la inicial del nombre.
 - El navbar y la cabecera de `/profile` leen `AuthStore.user`; al subir o cambiar el avatar se actualizan al instante, sin recargar la página.
 - `User.role` es un enum simple (`USER`/`ADMIN`); no existe colección ni módulo `Role`.
-- El login crea un documento en `sessions` con `jti`, `tokenHash` (SHA-256), `expiresAt`, `ip` y `userAgent`; el logout lo revoca y `authenticate` exige sesión activa.
-- El registro (`POST /users/register`) crea usuario + perfil. `auth.service.js` contiene `login`, `logout` y `me`.
-- Un usuario con soft-delete conserva su perfil (también soft-delete) y sus sesiones se revocan.
+- El login crea documentos en `access_tokens` y `refresh_tokens` con `jti`, `tokenHash` (SHA-256), `familyId`, `expiresAt`, `ip` y `userAgent`; el refresh emite solo un access nuevo dentro de la misma familia y el logout borra ambos documentos.
+- El registro (`POST /users/register`) crea usuario + perfil. `auth.service.js` contiene `login`, `loginUser`, `refresh`, `logout` y `me`.
+- Un usuario con soft-delete conserva su perfil (también soft-delete) y sus tokens se borran.
 
 ### Listados y paginación
 

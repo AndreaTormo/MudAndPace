@@ -13,6 +13,7 @@ function normalizeAppError(error) {
   if (Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode < 500) {
     return new AppError(error.message || 'Petición inválida', error.statusCode, error.code || 'BAD_REQUEST', error.details);
   }
+  console.error(error);
   return new AppError('Error interno del servidor', 500, 'INTERNAL_ERROR');
 }
 

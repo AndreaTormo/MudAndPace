@@ -1,5 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  firstValueFrom,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap
+} from 'rxjs';
 import {
   AuthSession,
   AuthUser,
@@ -8,43 +18,70 @@ import {
 } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 
-const STORAGE_KEY = 'mudandpace.session';
-const LEGACY_STORAGE_KEY = 'mudandpace.auth';
 const MAX_TIMEOUT = 2_147_483_647;
-
-interface StoredSession {
-  expiresAt: string;
-  username: string;
-}
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly authService = inject(AuthService);
   private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private terminating = false;
 
   private readonly _user = signal<AuthUser | null>(null);
   private readonly _username = signal<string | null>(null);
   private readonly _expiresAt = signal<number | null>(null);
+  private readonly _refreshExpiresAt = signal<number | null>(null);
   private readonly _canManage = signal<boolean | null>(null);
   private readonly _sessionExpired = signal(false);
+  private readonly _ready = signal(false);
   private userRevision = 0;
   private refreshInFlight: Observable<AuthSession> | null = null;
+  private bootstrapInFlight: Observable<void> | null = null;
 
   readonly user = this._user.asReadonly();
   readonly username = this._username.asReadonly();
   readonly expiresAt = this._expiresAt.asReadonly();
+  readonly refreshExpiresAt = this._refreshExpiresAt.asReadonly();
   readonly canManage = this._canManage.asReadonly();
   readonly sessionExpired = this._sessionExpired.asReadonly();
+  readonly ready = this._ready.asReadonly();
 
   readonly isAdmin = computed(() => this._canManage() === true);
 
-  constructor() {
-    this.restore();
-  }
-
   isAuthenticated(): boolean {
     const expiresAt = this._expiresAt();
-    return Boolean(expiresAt && expiresAt > Date.now());
+    const refreshExpiresAt = this._refreshExpiresAt();
+    return (
+      this._ready() &&
+      Boolean(
+        this._user() &&
+          expiresAt &&
+          refreshExpiresAt &&
+          expiresAt > Date.now() &&
+          refreshExpiresAt > Date.now()
+      )
+    );
+  }
+
+  bootstrap(): Observable<void> {
+    if (this._ready()) return of(undefined);
+
+    if (!this.bootstrapInFlight) {
+      this.bootstrapInFlight = this.refreshSession().pipe(
+        catchError(() => {
+          this.terminateSession();
+          return of(null);
+        }),
+        tap(() => this._ready.set(true)),
+        map(() => undefined),
+        finalize(() => {
+          this.bootstrapInFlight = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    }
+
+    return this.bootstrapInFlight;
   }
 
   register(payload: RegisterPayload): Observable<AuthUser> {
@@ -53,19 +90,15 @@ export class AuthStore {
 
   login(payload: LoginPayload): Observable<AuthUser> {
     return this.authService.login(payload).pipe(
-      map((session) => {
-        this.setSession(session);
-        return session.user;
-      })
+      switchMap(() => this.refreshSession()),
+      map((session) => session.user)
     );
   }
 
   loginUser(payload: LoginPayload): Observable<AuthUser> {
     return this.authService.userLogin(payload).pipe(
-      map((session) => {
-        this.setSession(session);
-        return session.user;
-      })
+      switchMap(() => this.refreshSession()),
+      map((session) => session.user)
     );
   }
 
@@ -106,21 +139,45 @@ export class AuthStore {
     return this.authService.logout().pipe(finalize(() => this.clear()));
   }
 
+  terminateSession(): void {
+    if (this.terminating) return;
+
+    this.terminating = true;
+    this._sessionExpired.set(true);
+
+    void firstValueFrom(this.authService.logout())
+      .catch(() => null)
+      .then(() => {
+        this.clear();
+        this._sessionExpired.set(true);
+      });
+  }
+
   setSession(session: AuthSession): void {
     const expiresAt = new Date(session.expiresAt).getTime();
-    if (!session.user || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    const refreshExpiresAt = new Date(session.refreshExpiresAt).getTime();
+
+    if (
+      !session.user ||
+      !Number.isFinite(expiresAt) ||
+      !Number.isFinite(refreshExpiresAt) ||
+      expiresAt <= Date.now() ||
+      refreshExpiresAt <= Date.now()
+    ) {
       this.clear();
       return;
     }
 
     this.userRevision += 1;
     this._sessionExpired.set(false);
+    this._ready.set(true);
     this._user.set(session.user);
     this._username.set(session.user.name);
     this._expiresAt.set(expiresAt);
+    this._refreshExpiresAt.set(refreshExpiresAt);
     this._canManage.set(session.user.canManage ?? false);
-    this.persist();
     this.scheduleExpiry();
+    this.scheduleRefreshExpiry();
   }
 
   updateUser(user: AuthUser): void {
@@ -128,68 +185,22 @@ export class AuthStore {
     this._user.set(user);
     this._username.set(user.name);
     this._canManage.set(user.canManage ?? false);
-    if (this._expiresAt()) {
-      this.persist();
-    }
   }
 
   clear(): void {
     this.userRevision += 1;
     this.refreshInFlight = null;
+    this.bootstrapInFlight = null;
+    this.terminating = false;
     this.cancelExpiry();
+    this.cancelRefreshExpiry();
     this._user.set(null);
     this._username.set(null);
     this._expiresAt.set(null);
+    this._refreshExpiresAt.set(null);
     this._canManage.set(null);
     this._sessionExpired.set(false);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-    } catch {
-      // Almacenamiento no disponible.
-    }
-  }
-
-  private restore(): void {
-    try {
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-
-      const session = JSON.parse(raw) as StoredSession & { user?: AuthUser };
-      const expiresAt = new Date(session.expiresAt).getTime();
-      const username = session.username ?? session.user?.name;
-      if (!username || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-        this.clear();
-        return;
-      }
-
-      this._username.set(username);
-      this._expiresAt.set(expiresAt);
-      this.persist();
-      this.scheduleExpiry();
-    } catch {
-      this.clear();
-    }
-  }
-
-  private persist(): void {
-    const username = this._username();
-    const expiresAt = this._expiresAt();
-    if (!username || !expiresAt) return;
-
-    const session: StoredSession = {
-      expiresAt: new Date(expiresAt).toISOString(),
-      username
-    };
-
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-    } catch {
-      // Almacenamiento no disponible.
-    }
+    this._ready.set(false);
   }
 
   private scheduleExpiry(): void {
@@ -212,6 +223,26 @@ export class AuthStore {
     }, Math.min(delay, MAX_TIMEOUT));
   }
 
+  private scheduleRefreshExpiry(): void {
+    this.cancelRefreshExpiry();
+    const refreshExpiresAt = this._refreshExpiresAt();
+    if (!refreshExpiresAt) return;
+
+    const delay = refreshExpiresAt - Date.now();
+    if (delay <= 0) {
+      this.terminateSession();
+      return;
+    }
+
+    this.refreshTimer = setTimeout(() => {
+      if (Date.now() >= refreshExpiresAt) {
+        this.terminateSession();
+        return;
+      }
+      this.scheduleRefreshExpiry();
+    }, Math.min(delay, MAX_TIMEOUT));
+  }
+
   private cancelExpiry(): void {
     if (this.expiryTimer !== null) {
       clearTimeout(this.expiryTimer);
@@ -219,8 +250,16 @@ export class AuthStore {
     }
   }
 
+  private cancelRefreshExpiry(): void {
+    if (this.refreshTimer !== null) {
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+  }
+
   private expire(): void {
-    this.clear();
-    this._sessionExpired.set(true);
+    void firstValueFrom(this.refreshSession()).catch(() => {
+      this.terminateSession();
+    });
   }
 }

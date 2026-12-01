@@ -9,6 +9,7 @@ import {
 } from '../../../../core/models/event.model';
 import { ShopFilters } from '../../../../core/models/shop.model';
 import { ShopService } from '../../../../core/services/shop.service';
+import { CartStore } from '../../../../core/stores/cart.store';
 import { ShopStore } from '../../../../core/stores/shop.store';
 import { CommentSection } from '../../../events/components/comment-section/comment-section';
 import { ActivityPanel } from '../../../../shared/components/activity-panel/activity-panel';
@@ -36,7 +37,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, EmptyState, ErrorState, EventMap, ActivityPanel, CommentSection, WeatherCard, SkeletonLoader, StarRating],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="shop-detail-page mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       @if (store.detailLoading()) {
         <app-skeleton-loader [count]="4" />
       } @else if (notFound()) {
@@ -76,9 +77,9 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
           <span class="truncate font-medium text-gray-800">{{ ev.name }}</span>
         </nav>
 
-        <div class="grid gap-8 lg:grid-cols-3">
-          <div class="space-y-12 lg:col-span-2">
-            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-surface shadow-sm">
+        <div class="shop-detail-grid grid gap-8 lg:grid-cols-3">
+          <div class="shop-detail-main space-y-12 lg:col-span-2">
+            <section class="shop-detail-gallery overflow-hidden rounded-2xl border border-gray-200 bg-surface shadow-sm">
               <div class="relative aspect-[16/10] bg-gradient-to-br from-brand/10 to-brand/25">
                 @if (activeImageUrl(); as url) {
                   <img
@@ -116,6 +117,12 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                     </svg>
                   </button>
                 }
+
+                @if (images().length > 0) {
+                  <span class="shop-gallery-counter">
+                    {{ imageIndex() + 1 }} / {{ images().length }}
+                  </span>
+                }
               </div>
 
               @if (images().length > 1) {
@@ -138,16 +145,25 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
               }
             </section>
 
-            <section class="rounded-[16px] border border-gray-200 bg-white p-6 sm:p-8 dark:border-line dark:bg-night2" style="font-family: Inter, system-ui, sans-serif;">
+            <section class="shop-detail-panel rounded-[16px] border border-gray-200 bg-white p-6 sm:p-8 dark:border-line dark:bg-night2">
               <div class="space-y-8">
                 <header class="space-y-3">
-                  <span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium uppercase tracking-[0.08em] text-gray-600 dark:border-line dark:bg-night2 dark:text-gray-500">
-                    {{ ev.category?.name || 'Trail' }}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium uppercase tracking-[0.08em] text-gray-600 dark:border-line dark:bg-night2 dark:text-gray-500">
+                      {{ ev.category?.name || 'Trail' }}
+                    </span>
+                    <span
+                      class="shop-status-badge"
+                      [class.shop-status-finished]="eventStatusLabel() === 'Finalizado'"
+                      [class.shop-status-published]="eventStatusLabel() !== 'Finalizado'"
+                    >
+                      {{ eventStatusLabel() }}
+                    </span>
+                  </div>
                   <div class="space-y-2">
                     <h1 class="text-3xl font-bold leading-tight text-gray-900 dark:text-gray-900 sm:text-4xl">{{ ev.name }}</h1>
                     <p class="text-sm text-gray-500 dark:text-gray-500 sm:text-base">
-                      @if (eventYear()) { {{ eventYear() }} · }{{ locationText() }}
+                      {{ eventDateRange() }} · {{ locationText() }}
                     </p>
                     @if (store.ratingSummary(); as rating) {
                       <div class="flex flex-wrap items-center gap-2">
@@ -178,24 +194,64 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                   }
                 </div>
 
-                @if (ev.variants?.length) {
+                <section class="rounded-[16px] border border-gray-200 bg-gray-50 p-4 sm:p-6 dark:border-line dark:bg-night2">
+                  <h2 class="font-display text-lg font-semibold text-gray-900 dark:text-gray-900">Ficha técnica</h2>
+                  <div class="mt-4 border-t border-gray-200 dark:border-line"></div>
+                  <dl class="shop-spec-grid mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div>
+                      <dt class="text-xs uppercase tracking-wide text-gray-500">Distancia total</dt>
+                      <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatDistance(ev.distanceKm) }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs uppercase tracking-wide text-gray-500">Desnivel positivo</dt>
+                      <dd class="mt-0.5 text-base font-semibold text-brand dark:text-accent">{{ formatElevation(ev.elevationGain) }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs uppercase tracking-wide text-gray-500">Categoría</dt>
+                      <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ ev.category?.name || '-' }}</dd>
+                    </div>
+                    @if (difficultyLabel(); as difficulty) {
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Dificultad</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ difficulty }}</dd>
+                      </div>
+                    }
+                    @if (ev.elevationLossM !== null && ev.elevationLossM !== undefined) {
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Desnivel negativo</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatElevation(ev.elevationLossM) }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+
+                @if (variants().length > 0) {
                   <section class="space-y-4">
-                    <h2 class="text-sm font-semibold uppercase tracking-[0.08em] text-gray-500 dark:text-gray-500">Modalidades</h2>
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      @for (variant of ev.variants!; track $index) {
+                    <div class="flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        <h2 class="font-display text-lg font-semibold text-gray-900 dark:text-gray-900">Modalidades disponibles</h2>
+                        <p class="mt-0.5 text-xs text-gray-500">Selecciona una modalidad para ver sus salidas.</p>
+                      </div>
+                      <span class="text-xs font-medium text-brand">{{ variants().length }} modalidades</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      @for (variant of variants(); track $index) {
                         <button
                           type="button"
                           (click)="selectVariant(variant)"
                           [disabled]="!departureForVariant(variant)"
                           [attr.aria-pressed]="isVariantSelected(variant)"
-                          class="flex h-full w-full flex-col rounded-[16px] border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-60 sm:p-6"
+                          class="shop-variant-card flex h-full w-full flex-col rounded-[16px] border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-60 sm:p-5"
                           [class]="isVariantSelected(variant)
                             ? 'border-brand bg-brand/5 ring-1 ring-brand/20 dark:border-brand dark:bg-brand/10'
                             : 'border-gray-200 bg-gray-50 hover:border-brand/40 dark:border-line dark:bg-night2'"
                         >
-                          <div class="flex items-start justify-between gap-4">
+                          <div class="flex items-start justify-between gap-3">
                             <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-900">{{ variant.name }}</h3>
-                            <p class="shrink-0 text-lg font-semibold text-brand dark:text-accent">{{ formatPrice(variant.price) }}</p>
+                            <p class="shrink-0 text-right">
+                              <span class="block text-[11px] uppercase tracking-wide text-gray-500">Precio</span>
+                              <span class="text-lg font-semibold text-brand dark:text-accent">{{ formatPrice(variant.price) }}</span>
+                            </p>
                           </div>
                           <div class="my-4 border-t border-gray-200 dark:border-line"></div>
                           <dl class="mt-auto space-y-3 text-sm">
@@ -208,6 +264,9 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                               <dd class="font-medium text-gray-900 dark:text-gray-900">{{ formatElevation(variant.elevationGain) }}</dd>
                             </div>
                           </dl>
+                          <span class="shop-variant-action mt-4 text-xs font-semibold text-brand">
+                            {{ departureForVariant(variant) ? 'Ver salidas' : 'Sin salidas' }}
+                          </span>
                         </button>
                       }
                     </div>
@@ -216,30 +275,21 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
 
                 @if (hasCharacteristics()) {
                   <section class="rounded-[16px] border border-gray-200 bg-gray-50 p-4 sm:p-6 dark:border-line dark:bg-night2">
-                    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-900">Características</h2>
+                    <h2 class="font-display text-lg font-semibold text-gray-900 dark:text-gray-900">Terreno y recorrido</h2>
                     <div class="mt-4 border-t border-gray-200 dark:border-line"></div>
                     <div class="mt-4 space-y-6">
-                      @if (difficultyLabel(); as difficulty) {
-                        <div class="space-y-1">
-                          <p class="text-sm text-gray-500 dark:text-gray-500">Dificultad</p>
-                          <p class="text-base font-medium text-gray-900 dark:text-gray-900">{{ difficulty }}</p>
-                        </div>
-                      }
-                      @if (ev.elevationLossM !== null && ev.elevationLossM !== undefined) {
-                        <div class="space-y-1">
-                          <p class="text-sm text-gray-500 dark:text-gray-500">Desnivel −</p>
-                          <p class="text-base font-semibold text-brand dark:text-accent">{{ formatElevation(ev.elevationLossM) }}</p>
-                        </div>
-                      }
                       @if (ev.surface?.length || ev.tags?.length) {
                         <div class="space-y-3">
                           @if (ev.surface?.length) {
-                            <div class="flex flex-wrap gap-2">
-                              @for (surface of ev.surface!; track surface) {
-                                <span class="inline-flex items-center rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 dark:border-line dark:bg-night dark:text-gray-900">
-                                  {{ surfaceLabels[surface] }}
-                                </span>
-                              }
+                            <div>
+                              <p class="mb-2 text-xs uppercase tracking-wide text-gray-500">Tipo de terreno</p>
+                              <div class="flex flex-wrap gap-2">
+                                @for (surface of ev.surface!; track surface) {
+                                  <span class="inline-flex items-center rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 dark:border-line dark:bg-night dark:text-gray-900">
+                                    {{ surfaceLabels[surface] }}
+                                  </span>
+                                }
+                              </div>
                             </div>
                           }
                           @if (ev.tags?.length) {
@@ -287,8 +337,8 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
             }
           </div>
 
-          <aside class="space-y-4">
-            <div class="sticky top-20 space-y-4 rounded-2xl border border-gray-200 bg-surface/80 p-5 backdrop-blur-sm">
+          <aside class="shop-detail-sidebar">
+            <div class="shop-buy-box space-y-4 rounded-2xl border border-gray-200 bg-surface/80 p-5 backdrop-blur-sm">
               <div class="flex items-center gap-4">
                 <div class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand text-xl font-bold text-white shadow-sm dark:text-night">
                   {{ hostInitial() }}
@@ -321,7 +371,10 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
 
               <div class="border-t border-gray-100 pt-4">
                 <div class="mb-3 flex items-center justify-between gap-2">
-                  <p class="text-xs uppercase tracking-wide text-gray-400">Salidas</p>
+                  <div>
+                    <p class="font-display text-sm font-semibold text-gray-900">Inscripción y salidas</p>
+                    <p class="text-xs text-gray-500">Elige la salida que quieres reservar.</p>
+                  </div>
                   @if (store.hasDepartures()) {
                     <span class="text-xs font-medium text-gray-400">
                       {{ store.departures().length }}
@@ -351,12 +404,12 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                     <p class="text-sm text-gray-500">No hay salidas disponibles para esta experiencia.</p>
                   </div>
                 } @else {
-                  <div class="max-h-80 space-y-2 overflow-y-auto pr-1">
+                  <div class="shop-departure-list max-h-80 space-y-2 overflow-y-auto pr-1">
                     @for (departure of store.departures(); track departure._id) {
                       <button
                         type="button"
                         (click)="selectDeparture(departure)"
-                        class="w-full rounded-xl border-2 p-3 text-left transition"
+                        class="shop-departure-card w-full rounded-xl border-2 p-3 text-left transition"
                         [class]="isSelected(departure)
                           ? 'border-brand bg-brand/5'
                           : 'border-gray-200 bg-surface hover:border-brand/40'"
@@ -394,7 +447,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                   </div>
 
                   @if (store.selectedDeparture(); as selected) {
-                    <div class="mt-3 rounded-xl bg-brand/5 p-3">
+                    <div class="shop-selected-departure mt-3 rounded-xl bg-brand/5 p-3">
                       <div class="flex justify-between gap-2 text-sm">
                         <span class="text-gray-500">Salida seleccionada</span>
                         <span class="text-right font-semibold text-gray-900">
@@ -405,16 +458,24 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                         <span class="text-gray-500">Precio</span>
                         <span class="font-semibold text-brand">{{ formatPrice(selected.price) }}</span>
                       </div>
-                      <button
-                        type="button"
-                        disabled
-                        class="button-primary mt-3 w-full opacity-60"
-                        [title]="isDepartureFinished(selected)
-                          ? 'Esta salida ya ha finalizado'
-                          : 'La reserva estará disponible próximamente'"
-                      >
-                        {{ isDepartureFinished(selected) ? 'Salida finalizada' : 'Reserva próximamente' }}
-                      </button>
+                      @if (isDepartureFinished(selected)) {
+                        <button type="button" disabled class="button-primary mt-3 w-full opacity-60">
+                          Salida finalizada
+                        </button>
+                      } @else if (selected.status === 'cancelled' || selected.status === 'full' || selected.spotsLeft === 0) {
+                        <button type="button" disabled class="button-primary mt-3 w-full opacity-60">
+                          Sin plazas disponibles
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="button-primary mt-3 w-full"
+                          [disabled]="cart.mutating()"
+                          (click)="addToCart(selected)"
+                        >
+                          {{ cart.mutating() ? 'Añadiendo...' : 'Añadir al carrito' }}
+                        </button>
+                      }
                     </div>
                   }
                 }
@@ -444,6 +505,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
 })
 export class ShopDetail implements OnInit, OnDestroy {
   protected readonly store = inject(ShopStore);
+  protected readonly cart = inject(CartStore);
   private readonly shopService = inject(ShopService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -454,6 +516,7 @@ export class ShopDetail implements OnInit, OnDestroy {
 
   protected readonly event = this.store.event;
   protected readonly images = computed(() => this.event()?.images ?? []);
+  protected readonly variants = computed(() => this.event()?.variants ?? []);
 
   protected readonly activeImage = computed(() => {
     const images = this.images();
@@ -481,13 +544,26 @@ export class ShopDetail implements OnInit, OnDestroy {
     return name ? name.charAt(0).toUpperCase() : '?';
   });
 
-  protected readonly eventYear = computed(() => {
-    const date = this.event()?.startDate;
-    if (!date) {
+  protected readonly eventDateRange = computed(() => {
+    const event = this.event();
+    if (!event) {
+      return '-';
+    }
+    const start = formatDate(event.startDate);
+    const end = formatDate(event.endDate);
+    return start === end ? start : `${start} — ${end}`;
+  });
+
+  protected readonly eventStatusLabel = computed(() => {
+    const event = this.event();
+    if (!event) {
       return '';
     }
-    const year = new Date(date).getFullYear();
-    return Number.isFinite(year) ? String(year) : '';
+    const end = new Date(event.endDate).getTime();
+    if (Number.isFinite(end) && end < Date.now()) {
+      return 'Finalizado';
+    }
+    return event.status === 'published' ? 'Publicado' : 'Borrador';
   });
 
   protected readonly weatherDate = computed(
@@ -504,13 +580,7 @@ export class ShopDetail implements OnInit, OnDestroy {
     if (!event) {
       return false;
     }
-    return Boolean(
-      event.difficulty ||
-        event.elevationLossM !== undefined ||
-        event.elevationLossM !== null ||
-        event.surface?.length ||
-        event.tags?.length
-    );
+    return Boolean(event.surface?.length || event.tags?.length || event.gpxUrl);
   });
 
   protected readonly surfaceLabels = SURFACE_LABELS;
@@ -613,6 +683,10 @@ export class ShopDetail implements OnInit, OnDestroy {
   protected isDepartureFinished(departure: Departure): boolean {
     const end = new Date(departure.endDatetime).getTime();
     return Number.isFinite(end) && end < Date.now();
+  }
+
+  protected async addToCart(departure: Departure): Promise<void> {
+    await this.cart.add(departure._id);
   }
 
   protected selectDeparture(departure: Departure): void {

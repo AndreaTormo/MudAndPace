@@ -1,14 +1,11 @@
-const Session = require('../models/analysisSession.model');
+const AccessToken = require('../models/accessToken.model');
 const User = require('../models/analysisUser.model');
 
 class AuthRepository {
-  async findActiveSessionByJti(jti) {
-    return Session.findOne({
-      jti,
-      kind: 'access',
-      revokedAt: null,
-      expiresAt: { $gt: new Date() }
-    }).lean();
+  async findActiveAccessTokenByJti(jti, tokenHash) {
+    const query = { jti, expiresAt: { $gt: new Date() } };
+    if (tokenHash) query.tokenHash = tokenHash;
+    return AccessToken.findOne(query).select('+tokenHash').lean();
   }
 
   async findUserById(id) {

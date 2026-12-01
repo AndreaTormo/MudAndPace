@@ -99,6 +99,7 @@ MONGODB_URI=mongodb://localhost:27017/trail_running
 CORS_ORIGIN=http://localhost:3000,http://localhost:4200
 JWT_SECRET=change-me-with-a-long-random-secret
 JWT_EXPIRES_IN=1h
+ADMIN_REFRESH_COOKIE_NAME=mp_refresh_token
 APP_URL=http://localhost:4200
 ```
 
@@ -140,10 +141,10 @@ Los eventos requieren `sku` único; los datos del seed ya lo incluyen.
 
 ## Autenticación
 
-- Login con `POST /api/v1/auth/login`. Devuelve `{ token, expiresAt, user }` dentro de `data`.
-- Envía el token con `Authorization: Bearer <token>`.
-- JWT HS256, `JWT_EXPIRES_IN=1h` por defecto, sin refresh token.
-- Roles `USER` y `ADMIN`; los tokens incluyen `sub` y `ver`.
+- Login ADMIN con `POST /api/v1/auth/login`: entrega solo la cookie httpOnly `mp_refresh_token`; `POST /api/v1/auth/refresh` emite `mp_access_token`.
+- Login USER con `POST /api/v1/auth/user/login`: entrega `user_access_token` y `user_refresh_token`.
+- Las peticiones autenticadas envían la cookie de access (o `Authorization: Bearer <token>`).
+- JWT HS256: access `JWT_EXPIRES_IN=1h` por defecto y refresh `7d` fijos. `/auth/refresh` emite solo un access nuevo y no renueva ni rota el refresh. Solo se guardan hashes SHA-256 en `access_tokens` y `refresh_tokens`; `POST /auth/logout` borra ambos documentos y limpia las cookies, aunque el refresh esté caducado.
 - Verificación de email y reset de contraseña: los enlaces se imprimen por consola (no hay SMTP).
 - Rate limiting: 30 peticiones/15 min en auth y 10/15 min en login.
 

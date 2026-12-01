@@ -1,3 +1,4 @@
+const { createHash } = require('crypto');
 const jwt = require('jsonwebtoken');
 const authRepository = require('../repositories/auth.repository');
 const { AppError } = require('../utils/appError');
@@ -54,9 +55,10 @@ async function authenticateAdmin(req, res, next) {
     }
 
     const payload = verifyAccessToken(token);
-    const session = await authRepository.findActiveSessionByJti(payload.jti);
+    const tokenHash = createHash('sha256').update(String(token)).digest('hex');
+    const accessToken = await authRepository.findActiveAccessTokenByJti(payload.jti, tokenHash);
 
-    if (!session || String(session.userId) !== String(payload.sub)) {
+    if (!accessToken || String(accessToken.userId) !== String(payload.sub)) {
       throw new AppError('Invalid token', 401, 'INVALID_TOKEN');
     }
 

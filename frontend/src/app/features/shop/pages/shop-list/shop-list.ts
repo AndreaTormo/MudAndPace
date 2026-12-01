@@ -41,8 +41,8 @@ function emptyPagination(limit: number): ShopPagination {
     ErrorState
   ],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div class="mb-6">
+    <div class="shop-catalogue mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div class="shop-catalogue-header mb-6">
         <a
           [routerLink]="['/shop']"
           [queryParams]="shopQueryParams()"
@@ -51,23 +51,27 @@ function emptyPagination(limit: number): ShopPagination {
           ← Volver al shop
         </a>
 
-        <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 class="text-3xl font-bold tracking-tight text-gray-900">Experiencias de trail</h1>
-            <p class="mt-0.5 text-sm text-gray-500">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Catálogo MudAndPace</p>
+            <h1 class="font-display mt-1 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+              Encuentra tu próxima carrera
+            </h1>
+            <p class="mt-1 text-sm text-gray-500">
               @if (store.loading()) {
                 Cargando experiencias…
               } @else {
                 {{ store.pagination().total }}
                 {{ store.pagination().total === 1 ? 'experiencia encontrada' : 'experiencias encontradas' }}
+                · carreras, modalidades y salidas reales
               }
             </p>
           </div>
 
-          <div class="w-full sm:w-80">
+          <div class="w-full lg:w-96">
             <app-search-bar
               [value]="store.filters().search ?? ''"
-              placeholder="Buscar experiencias..."
+              placeholder="Buscar carrera..."
               (searchChange)="onSearch($event)"
             />
           </div>
@@ -88,6 +92,7 @@ function emptyPagination(limit: number): ShopPagination {
           [locations]="store.locations()"
           [hasActiveFilters]="store.hasActiveFilters()"
           [activeFilterCount]="store.activeFilterCount()"
+          [disabled]="store.loading()"
           (filterChange)="onFilterChange($event)"
           (filtersReset)="onFiltersReset()"
         />
@@ -109,7 +114,7 @@ function emptyPagination(limit: number): ShopPagination {
           }
         </app-empty-state>
       } @else {
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="shop-catalogue-grid grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (event of store.events(); track event._id) {
             <app-event-shop-card [event]="event" (selected)="onEventSelect($event)" />
           }

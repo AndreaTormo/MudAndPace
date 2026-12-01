@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 
 export const SHOP_ROUTES: Routes = [
   {
+    path: 'cart',
+    loadComponent: () =>
+      import('./pages/shop-cart/shop-cart').then((m) => m.ShopCart)
+  },
+  {
     path: 'experiences',
     loadComponent: () =>
       import('./pages/shop-list/shop-list').then((m) => m.ShopList)
@@ -18,7 +23,7 @@ export const SHOP_ROUTES: Routes = [
   },
   {
     path: 'events/:slug',
-    redirectTo: 'experiences/:slug'
+    redirectTo: (redirectData) => `/shop/experiences/${redirectData.params['slug']}`
   },
   {
     path: '',
