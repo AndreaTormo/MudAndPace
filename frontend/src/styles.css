@@ -3551,3 +3551,77 @@ tbody tr:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Navigation finish */
+app-navbar header {
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+app-navbar header:not(.nav-overlay-top) {
+  box-shadow: 0 4px 24px rgb(25 28 24 / 0.035);
+}
+
+app-navbar header:not(.nav-overlay-top) nav > a,
+app-navbar header:not(.nav-overlay-top) nav > div a {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms var(--mp-ease);
+}
+
+app-navbar header:not(.nav-overlay-top) nav > div a:hover {
+  transform: translateY(-1px);
+}
+
+app-navbar .cart-glyph {
+  transition: transform 180ms var(--mp-ease);
+}
+
+app-navbar button:hover .cart-glyph {
+  transform: translateY(-1px) rotate(-4deg);
+}
+
+app-navbar .cart-button,
+app-navbar button[aria-label*="carrito"] {
+  border-radius: 9999px;
+}
+
+.shop-landing {
+  isolation: isolate;
+}
+
+.shop-landing .paper-texture {
+  background-attachment: fixed;
+}
+
+.shop-landing h2 {
+  letter-spacing: -0.035em;
+}
+
+.shop-landing .shop-quick-access {
+  position: relative;
+  z-index: 15;
+}
+
+.shop-landing .shop-quick-link:focus-visible,
+.shop-landing .shop-section-link:focus-visible {
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  app-navbar header nav {
+    gap: 0.5rem;
+  }
+
+  app-navbar header nav > a {
+    min-width: 0;
+  }
+
+  app-navbar header nav > a span:last-child {
+    font-size: 0.98rem;
+  }
+}
