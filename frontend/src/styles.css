@@ -3185,3 +3185,369 @@ input[type='search']::-ms-clear {
   border-color: rgb(var(--line));
   background-color: rgb(var(--night-2));
 }
+
+
+/* --------------------------------------------------------------------------
+   MudAndPace — visual refinement
+   Editorial outdoor identity, clearer hierarchy and calmer interaction states.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --mp-radius-card: 1.25rem;
+  --mp-shadow-soft: 0 12px 32px rgb(25 28 24 / 0.055);
+  --mp-shadow-hover: 0 20px 44px rgb(25 28 24 / 0.11);
+  --mp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-width: 320px;
+  letter-spacing: -0.008em;
+}
+
+::selection {
+  color: #f4f1e8;
+  background: rgb(var(--brand-dark));
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 3px;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+img {
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > * {
+    animation: mp-page-enter 520ms var(--mp-ease) both;
+  }
+
+  @keyframes mp-page-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .shop-landing section:not(.shop-quick-access) {
+    animation: mp-section-enter 650ms var(--mp-ease) both;
+  }
+
+  @keyframes mp-section-enter {
+    from {
+      opacity: 0.65;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Shared controls */
+.button-primary,
+.button-secondary,
+.button-danger,
+.button-success,
+.button-sage {
+  min-height: 2.75rem;
+  border-radius: 9999px;
+  padding-inline: 1.15rem;
+  letter-spacing: 0.005em;
+  transition:
+    transform 180ms var(--mp-ease),
+    box-shadow 180ms var(--mp-ease),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.button-primary,
+.button-sage {
+  box-shadow: 0 5px 14px rgb(var(--brand) / 0.18);
+}
+
+.button-primary:hover:not(:disabled),
+.button-sage:hover:not(:disabled),
+.button-secondary:hover:not(:disabled),
+.button-danger:hover:not(:disabled),
+.button-success:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button-primary:active:not(:disabled),
+.button-sage:active:not(:disabled),
+.button-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.form-input,
+.auth-input,
+.shop-filter-select {
+  min-height: 2.8rem;
+  border-radius: 0.8rem;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.form-input:focus,
+.auth-input:focus,
+.shop-filter-select:focus {
+  border-color: rgb(var(--brand));
+  box-shadow: 0 0 0 4px rgb(var(--brand) / 0.12);
+}
+
+/* Consistent surface language across catalog, event and account screens */
+.glass-panel,
+.shop-detail-panel,
+.shop-buy-box,
+.shop-event-card,
+.shop-variant-card,
+.shop-departure-card {
+  border-radius: var(--mp-radius-card);
+  box-shadow: var(--mp-shadow-soft);
+}
+
+.shop-event-card,
+.shop-variant-card,
+.shop-departure-card,
+.shop-quick-link,
+.shop-section-link,
+.shop-card-detail {
+  transition:
+    transform 220ms var(--mp-ease),
+    box-shadow 220ms var(--mp-ease),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.shop-event-card:hover,
+.shop-variant-card:hover:not(:disabled),
+.shop-departure-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--mp-shadow-hover);
+}
+
+.shop-card-cover {
+  overflow: hidden;
+}
+
+.shop-card-cover img {
+  transition: transform 650ms var(--mp-ease);
+}
+
+.shop-event-card:hover .shop-card-cover img {
+  transform: scale(1.045);
+}
+
+.shop-quick-access {
+  backdrop-filter: blur(14px);
+}
+
+.shop-quick-link {
+  min-height: 2.65rem;
+  padding-inline: 1.2rem;
+}
+
+.shop-quick-link-secondary {
+  border-color: rgb(var(--gray-300) / 0.8);
+}
+
+.shop-catalogue-header {
+  padding-bottom: 1.5rem;
+}
+
+.shop-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+}
+
+.shop-section-link::after {
+  content: '→';
+  transition: transform 180ms var(--mp-ease);
+}
+
+.shop-section-link:hover::after {
+  transform: translateX(3px);
+}
+
+/* Main navigation and admin workspace */
+.admin-shell main {
+  min-height: calc(100vh - 4rem);
+  background:
+    radial-gradient(ellipse at 85% 0%, rgb(var(--brand) / 0.055), transparent 34rem),
+    rgb(var(--gray-50) / 0.78);
+}
+
+.admin-shell aside {
+  border-color: rgb(var(--gray-200) / 0.8);
+  background: rgb(var(--surface) / 0.94);
+  backdrop-filter: blur(18px);
+}
+
+.admin-shell aside a {
+  min-height: 2.65rem;
+  display: flex;
+  align-items: center;
+  border-radius: 0.75rem;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms var(--mp-ease);
+}
+
+.admin-shell aside a:hover {
+  transform: translateX(2px);
+}
+
+.admin-shell aside a[aria-current='page'] {
+  background: rgb(var(--brand) / 0.12);
+  color: rgb(var(--brand-dark));
+  font-weight: 700;
+}
+
+.dark .admin-shell main {
+  background:
+    radial-gradient(ellipse at 85% 0%, rgb(var(--brand) / 0.09), transparent 34rem),
+    rgb(var(--night));
+}
+
+/* Event detail: stronger hierarchy without changing its data or behavior */
+app-event-detail h1,
+app-event-list h1,
+app-admin-analytics h1,
+app-profile-page h1 {
+  letter-spacing: -0.045em;
+}
+
+app-event-detail section,
+app-admin-analytics section,
+app-profile-page section {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+app-event-detail section.rounded-2xl,
+app-admin-analytics section.rounded-2xl,
+app-profile-page section.rounded-2xl {
+  border-color: rgb(var(--gray-200) / 0.9);
+  box-shadow: var(--mp-shadow-soft);
+}
+
+.dark app-event-detail section.rounded-2xl,
+.dark app-admin-analytics section.rounded-2xl,
+.dark app-profile-page section.rounded-2xl {
+  border-color: rgb(var(--line));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+}
+
+/* Auth: crisp controls and a more considered card */
+.auth-card {
+  border-radius: 1.5rem;
+  box-shadow: 0 24px 70px rgb(13 23 10 / 0.12);
+}
+
+.auth-tab {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms var(--mp-ease);
+}
+
+.auth-tab:hover {
+  transform: translateY(-1px);
+}
+
+.auth-submit {
+  min-height: 3rem;
+}
+
+/* Tables and long admin lists */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+thead th {
+  color: rgb(var(--gray-500));
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+tbody tr {
+  transition: background-color 140ms ease;
+}
+
+tbody tr:hover {
+  background-color: rgb(var(--brand) / 0.045);
+}
+
+/* Better touch targets and restrained mobile spacing */
+@media (max-width: 640px) {
+  .button-primary,
+  .button-secondary,
+  .button-danger,
+  .button-success,
+  .button-sage {
+    min-height: 2.85rem;
+  }
+
+  .shop-landing .shop-quick-access > div {
+    align-items: stretch;
+  }
+
+  .shop-landing .shop-quick-access .shop-quick-link {
+    flex: 1 1 auto;
+  }
+
+  .glass-panel,
+  .shop-detail-panel,
+  .shop-buy-box {
+    border-radius: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
