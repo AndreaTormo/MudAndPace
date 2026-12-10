@@ -17,6 +17,13 @@ const RefreshToken = require('../models/refresh.token.model');
 const Cart = require('../models/cart.model');
 const CartItem = require('../models/cart.item.model');
 const IdempotencyKey = require('../models/idempotency.key.model');
+const Order = require('../models/order.model');
+const OrderItem = require('../models/order.item.model');
+const Payment = require('../models/payment.model');
+const PaymentStripe = require('../models/payment_stripe.model');
+const PaymentPaypal = require('../models/payment_paypal.model');
+const PaymentGoogle = require('../models/payment_google.model');
+const Ticket = require('../models/ticket.model');
 const { slugify } = require('../utils/slugify');
 
 async function ensureIndexes() {
@@ -35,12 +42,62 @@ async function ensureIndexes() {
     RefreshToken.ensureIndexes(),
     Cart.ensureIndexes(),
     CartItem.ensureIndexes(),
-    IdempotencyKey.ensureIndexes()
+    IdempotencyKey.ensureIndexes(),
+    Order.ensureIndexes(),
+    OrderItem.ensureIndexes(),
+    Payment.ensureIndexes(),
+    PaymentStripe.ensureIndexes(),
+    PaymentPaypal.ensureIndexes(),
+    PaymentGoogle.ensureIndexes(),
+    Ticket.ensureIndexes()
   ]);
 }
 
 async function ensureCartVersions() {
   await Cart.updateMany({ version: { $exists: false } }, { $set: { version: 0 } });
+  await Cart.updateMany(
+    { status: { $exists: false } },
+    { $set: { status: 'active', orderId: null, processedAt: null } }
+  );
+}
+
+async function ensureIdempotencyScopeIndexes() {
+  try {
+    await IdempotencyKey.collection.dropIndex('user_id_1_key_1');
+  } catch (error) {
+    if (error?.codeName !== 'IndexNotFound' && error?.code !== 27) throw error;
+  }
+  await IdempotencyKey.syncIndexes();
+}
+
+async function ensureDepartureReservedParticipants() {
+  await Departure.updateMany(
+    { reservedParticipants: { $exists: false } },
+    { $set: { reservedParticipants: 0 } }
+  );
+}
+
+async function ensureDepartureLastBibNumber() {
+  await Departure.updateMany(
+    { lastBibNumber: { $exists: false } },
+    [{ $set: { lastBibNumber: { $ifNull: ['$bookedParticipants', 0] } } }]
+  );
+}
+
+async function ensureLegacyTicketsMigrated() {
+  const fallbackExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await Ticket.updateMany(
+    { status: 'pending' },
+    { $set: { status: 'pending_payment', expiresAt: fallbackExpiresAt } }
+  );
+  await Ticket.updateMany(
+    { status: 'issued' },
+    { $set: { status: 'confirmed', confirmedAt: new Date() } }
+  );
+  await Ticket.updateMany(
+    { expiresAt: { $exists: false } },
+    { $set: { expiresAt: fallbackExpiresAt } }
+  );
 }
 
 async function connectDatabase() {
@@ -53,6 +110,10 @@ async function connectDatabase() {
   await mongoose.connect(uri);
   await ensureIndexes();
   await ensureCartVersions();
+  await ensureIdempotencyScopeIndexes();
+  await ensureDepartureReservedParticipants();
+  await ensureDepartureLastBibNumber();
+  await ensureLegacyTicketsMigrated();
   console.log('MongoDB conectado');
 }
 
@@ -765,6 +826,8 @@ function buildDepartures() {
         capacity,
         price: variant.price,
         bookedParticipants,
+        reservedParticipants: 0,
+        lastBibNumber: bookedParticipants,
         status: 'scheduled',
         isActive: true,
         created_At: SEED_DATE,
@@ -922,6 +985,13 @@ async function seedDatabase() {
   await Departure.deleteMany({});
   await CartItem.deleteMany({});
   await Cart.deleteMany({});
+  await Ticket.deleteMany({});
+  await PaymentStripe.deleteMany({});
+  await PaymentPaypal.deleteMany({});
+  await PaymentGoogle.deleteMany({});
+  await Payment.deleteMany({});
+  await OrderItem.deleteMany({});
+  await Order.deleteMany({});
   await IdempotencyKey.deleteMany({});
 
   await Host.insertMany(hosts, { timestamps: false });

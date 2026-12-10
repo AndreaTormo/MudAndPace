@@ -23,6 +23,7 @@ const departurePayloadSchema = z
     capacity: z.coerce.number().int().min(1),
     price: z.coerce.number().min(0),
     bookedParticipants: z.coerce.number().int().min(0).optional(),
+    reservedParticipants: z.coerce.number().int().min(0).optional(),
     status: departureStatusSchema.optional(),
     isActive: z.boolean().optional()
   })

@@ -17,180 +17,205 @@ const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
   imports: [ReactiveFormsModule, RouterLink],
   template: `
     <div class="auth-form">
-      <h1 class="auth-title">Empieza tu camino</h1>
-      <p class="auth-subtitle">Crea tu cuenta y únete a la comunidad.</p>
-
-      <form class="auth-fields" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <form class="auth-fields" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="auth-field">
-          <label class="auth-label" for="name">Nombre</label>
+          <label class="auth-label" for="register-name">Nombre</label>
           <div class="auth-input-wrap">
-            <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 20a7 7 0 0114 0" />
-            </svg>
-            <input id="name" type="text" class="auth-input" formControlName="name" autocomplete="name" placeholder="Tu nombre" />
+            <input
+              id="register-name"
+              type="text"
+              class="auth-input"
+              formControlName="name"
+              autocomplete="username"
+              placeholder="Tu nombre de usuario"
+              [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+            />
           </div>
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <p class="auth-error">El nombre debe tener al menos 2 caracteres.</p>
+            <p class="auth-error" role="alert">El nombre debe tener al menos 2 caracteres.</p>
           }
         </div>
 
         <div class="auth-field">
-          <label class="auth-label" for="email">Email</label>
+          <label class="auth-label" for="register-email">Email</label>
           <div class="auth-input-wrap">
-            <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M3.5 7l8.5 6 8.5-6" />
-            </svg>
-            <input id="email" type="email" class="auth-input" formControlName="email" autocomplete="email" placeholder="tu@email.com" />
+            <input
+              id="register-email"
+              type="email"
+              class="auth-input"
+              formControlName="email"
+              autocomplete="email"
+              placeholder="tu@email.com"
+              [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+            />
           </div>
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p class="auth-error">Introduce un email válido.</p>
+            <p class="auth-error" role="alert">Introduce un email válido.</p>
           }
         </div>
 
-        <div class="auth-grid">
-          <div class="auth-field">
-            <label class="auth-label" for="password">Contraseña</label>
-            <div class="auth-input-wrap">
-              <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="10" width="16" height="11" rx="2" />
-                <path d="M8 10V7a4 4 0 018 0v3" />
-                <path d="M12 15v2" />
-              </svg>
-              <input
-                id="password"
-                [type]="showPassword() ? 'text' : 'password'"
-                class="auth-input"
-                formControlName="password"
-                autocomplete="new-password"
-                placeholder="Mínimo 8 caracteres"
-              />
-              <button
-                type="button"
-                class="auth-password-toggle"
-                (click)="showPassword.set(!showPassword())"
-                [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-              >
-                @if (showPassword()) {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 3l18 18" />
-                    <path d="M10.6 10.7a2 2 0 002.8 2.8" />
-                    <path d="M9.5 5.4A10.6 10.6 0 0112 5c5 0 9 4.5 9 7 0 1.1-.8 2.6-2.2 3.9M6.2 6.4C4 8 2.5 10.2 2.5 12c0 2.5 4 7 9.5 7 1.4 0 2.7-.3 3.9-.8" />
-                  </svg>
-                } @else {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-                    <circle cx="12" cy="12" r="2.5" />
-                  </svg>
-                }
-              </button>
-            </div>
-            @if (form.controls.password.touched && form.controls.password.invalid) {
-              <p class="auth-error">Mínimo 8 caracteres, con mayúscula, minúscula y número.</p>
-            }
+        <div class="auth-field">
+          <label class="auth-label" for="register-password">Contraseña</label>
+          <div class="auth-input-wrap">
+            <input
+              id="register-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="auth-input"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="Mínimo 8 caracteres"
+              [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            />
+            <button
+              type="button"
+              class="auth-password-toggle"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3l18 18" />
+                  <path d="M10.6 10.7a2 2 0 002.8 2.8" />
+                  <path d="M9.5 5.4A10.6 10.6 0 0112 5c5 0 9 4.5 9 7 0 1.1-.8 2.6-2.2 3.9M6.2 6.4C4 8 2.5 10.2 2.5 12c0 2.5 4 7 9.5 7 1.4 0 2.7-.3 3.9-.8" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+              }
+            </button>
           </div>
-
-          <div class="auth-field">
-            <label class="auth-label" for="confirmPassword">Repetir contraseña</label>
-            <div class="auth-input-wrap">
-              <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="10" width="16" height="11" rx="2" />
-                <path d="M8 10V7a4 4 0 018 0v3" />
-                <path d="M12 15v2" />
-              </svg>
-              <input
-                id="confirmPassword"
-                [type]="showConfirmPassword() ? 'text' : 'password'"
-                class="auth-input"
-                formControlName="confirmPassword"
-                autocomplete="new-password"
-                placeholder="Repite tu contraseña"
-              />
-              <button
-                type="button"
-                class="auth-password-toggle"
-                (click)="showConfirmPassword.set(!showConfirmPassword())"
-                [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-              >
-                @if (showConfirmPassword()) {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 3l18 18" />
-                    <path d="M10.6 10.7a2 2 0 002.8 2.8" />
-                    <path d="M9.5 5.4A10.6 10.6 0 0112 5c5 0 9 4.5 9 7 0 1.1-.8 2.6-2.2 3.9M6.2 6.4C4 8 2.5 10.2 2.5 12c0 2.5 4 7 9.5 7 1.4 0 2.7-.3 3.9-.8" />
-                  </svg>
-                } @else {
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-                    <circle cx="12" cy="12" r="2.5" />
-                  </svg>
+          @if (form.controls.password.value) {
+            <div class="auth-strength" [class.is-strong]="passwordStrength().score >= 3">
+              <div class="auth-strength-bars" aria-hidden="true">
+                @for (bar of strengthBars; track $index) {
+                  <span class="auth-strength-bar" [class.is-on]="bar < passwordStrength().score"></span>
                 }
-              </button>
+              </div>
+              <span class="auth-strength-label" role="status">Seguridad: {{ passwordStrength().label }}</span>
             </div>
-          </div>
+          }
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="auth-error" role="alert">Mínimo 8 caracteres, con mayúscula, minúscula y número.</p>
+          }
         </div>
 
-        @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
-          <p class="auth-error">Las contraseñas no coinciden.</p>
+        <div class="auth-field">
+          <label class="auth-label" for="register-confirm">Repetir contraseña</label>
+          <div class="auth-input-wrap">
+            <input
+              id="register-confirm"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              class="auth-input"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              placeholder="Repite tu contraseña"
+              [attr.aria-invalid]="form.controls.confirmPassword.touched && form.hasError('passwordMismatch')"
+            />
+            <button
+              type="button"
+              class="auth-password-toggle"
+              (click)="showConfirmPassword.set(!showConfirmPassword())"
+              [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              @if (showConfirmPassword()) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3l18 18" />
+                  <path d="M10.6 10.7a2 2 0 002.8 2.8" />
+                  <path d="M9.5 5.4A10.6 10.6 0 0112 5c5 0 9 4.5 9 7 0 1.1-.8 2.6-2.2 3.9M6.2 6.4C4 8 2.5 10.2 2.5 12c0 2.5 4 7 9.5 7 1.4 0 2.7-.3 3.9-.8" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+              }
+            </button>
+          </div>
+          @if (form.hasError('passwordMismatch') && form.controls.confirmPassword.touched) {
+            <p class="auth-error" role="alert">Las contraseñas no coinciden.</p>
+          }
+        </div>
+
+        <details class="auth-optional">
+          <summary>
+            <span class="auth-optional-label">
+              Completa tu perfil
+              <span class="auth-optional-tag">Opcional</span>
+            </span>
+          </summary>
+          <div class="auth-optional-body">
+            <div class="auth-grid">
+              <div class="auth-field">
+                <label class="auth-label" for="firstName">Nombre real</label>
+                <div class="auth-input-wrap">
+                  <input id="firstName" type="text" class="auth-input" formControlName="firstName" autocomplete="given-name" placeholder="Opcional" />
+                </div>
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="lastName">Apellidos</label>
+                <div class="auth-input-wrap">
+                  <input id="lastName" type="text" class="auth-input" formControlName="lastName" autocomplete="family-name" placeholder="Opcional" />
+                </div>
+              </div>
+            </div>
+
+            <div class="auth-grid">
+              <div class="auth-field">
+                <label class="auth-label" for="phone">Teléfono</label>
+                <div class="auth-input-wrap">
+                  <input id="phone" type="tel" class="auth-input" formControlName="phone" autocomplete="tel" placeholder="Opcional" />
+                </div>
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="birthDate">Fecha de nacimiento</label>
+                <div class="auth-input-wrap">
+                  <input id="birthDate" type="date" class="auth-input" formControlName="birthDate" />
+                </div>
+              </div>
+            </div>
+
+            <div class="auth-grid">
+              <div class="auth-field">
+                <label class="auth-label" for="city">Ciudad</label>
+                <div class="auth-input-wrap">
+                  <input id="city" type="text" class="auth-input" formControlName="city" autocomplete="address-level2" placeholder="Opcional" />
+                </div>
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="country">País</label>
+                <div class="auth-input-wrap">
+                  <input id="country" type="text" class="auth-input" formControlName="country" autocomplete="country-name" placeholder="Opcional" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <label class="auth-terms">
+          <input type="checkbox" formControlName="acceptTerms" />
+          <span>Acepto los términos y condiciones y la política de privacidad.</span>
+        </label>
+        @if (form.controls.acceptTerms.touched && form.controls.acceptTerms.invalid) {
+          <p class="auth-error" role="alert">Debes aceptar los términos para crear tu cuenta.</p>
         }
-
-        <div class="auth-grid">
-          <div class="auth-field">
-            <label class="auth-label" for="firstName">Nombre real</label>
-            <div class="auth-input-wrap">
-              <input id="firstName" type="text" class="auth-input" formControlName="firstName" autocomplete="given-name" placeholder="Opcional" />
-            </div>
-          </div>
-          <div class="auth-field">
-            <label class="auth-label" for="lastName">Apellidos</label>
-            <div class="auth-input-wrap">
-              <input id="lastName" type="text" class="auth-input" formControlName="lastName" autocomplete="family-name" placeholder="Opcional" />
-            </div>
-          </div>
-        </div>
-
-        <div class="auth-grid">
-          <div class="auth-field">
-            <label class="auth-label" for="phone">Teléfono</label>
-            <div class="auth-input-wrap">
-              <input id="phone" type="tel" class="auth-input" formControlName="phone" autocomplete="tel" placeholder="Opcional" />
-            </div>
-          </div>
-          <div class="auth-field">
-            <label class="auth-label" for="birthDate">Fecha de nacimiento</label>
-            <div class="auth-input-wrap">
-              <input id="birthDate" type="date" class="auth-input" formControlName="birthDate" />
-            </div>
-          </div>
-        </div>
-
-        <div class="auth-grid">
-          <div class="auth-field">
-            <label class="auth-label" for="city">Ciudad</label>
-            <div class="auth-input-wrap">
-              <input id="city" type="text" class="auth-input" formControlName="city" autocomplete="address-level2" placeholder="Opcional" />
-            </div>
-          </div>
-          <div class="auth-field">
-            <label class="auth-label" for="country">País</label>
-            <div class="auth-input-wrap">
-              <input id="country" type="text" class="auth-input" formControlName="country" autocomplete="country-name" placeholder="Opcional" />
-            </div>
-          </div>
-        </div>
 
         @if (errorMessage(); as message) {
           <p class="auth-error-banner" role="alert">{{ message }}</p>
         }
 
-        <button type="submit" class="button-sage auth-submit" [disabled]="submitting()">
-          {{ submitting() ? 'Creando cuenta...' : 'Crear cuenta' }}
+        <button type="submit" class="auth-submit" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+          <span>{{ submitting() ? 'Creando cuenta...' : 'Crear cuenta' }}</span>
+          <svg class="auth-submit-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </button>
       </form>
 
       <p class="auth-footer">
         ¿Ya tienes cuenta?
-        <a routerLink="/auth/login" class="auth-link">Iniciar sesión</a>
+        <a routerLink="/auth/login" class="auth-link">Inicia sesión</a>
       </p>
     </div>
   `
@@ -219,7 +244,8 @@ export class RegisterPage {
       phone: [''],
       birthDate: [''],
       city: [''],
-      country: ['']
+      country: [''],
+      acceptTerms: [false, [Validators.requiredTrue]]
     },
     { validators: passwordsMatchValidator }
   );
@@ -228,6 +254,20 @@ export class RegisterPage {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly showPassword = signal(false);
   protected readonly showConfirmPassword = signal(false);
+  protected readonly strengthBars = [0, 1, 2, 3];
+
+  protected passwordStrength(): { score: number; label: string } {
+    const value = this.form.controls.password.value;
+    let score = 0;
+
+    if (value.length >= 8) score += 1;
+    if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score += 1;
+    if (/\d/.test(value)) score += 1;
+    if (/[^A-Za-z0-9]/.test(value) && value.length >= 10) score += 1;
+
+    const labels = ['Débil', 'Débil', 'Correcta', 'Buena', 'Excelente'];
+    return { score, label: labels[score] };
+  }
 
   protected async onSubmit(): Promise<void> {
     if (this.submitting()) return;
@@ -259,7 +299,7 @@ export class RegisterPage {
         icon: 'success',
         title: 'Cuenta creada',
         text: 'Ya puedes iniciar sesión.',
-        confirmButtonColor: '#A8B995'
+        confirmButtonColor: '#E76520'
       });
       await this.router.navigate(['/auth/login']);
     } catch (error) {

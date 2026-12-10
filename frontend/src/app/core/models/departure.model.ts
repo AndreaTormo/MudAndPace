@@ -52,35 +52,3 @@ export interface DepartureFilters {
   fromDate?: string;
   toDate?: string;
 }
-
-export interface DepartureFormValue {
-  eventId: string;
-  startDatetime: string;
-  endDatetime: string;
-  capacity: number | null;
-  price: number | null;
-  bookedParticipants: number | null;
-  status: DepartureStatus;
-  isActive: boolean;
-}
-
-export interface DepartureStatusOption {
-  value: DepartureStatus;
-  label: string;
-}
-
-export const DEPARTURE_STATUS_LABELS: Record<DepartureStatus, string> = {
-  scheduled: 'Programada',
-  full: 'Completa',
-  cancelled: 'Cancelada',
-  completed: 'Completada'
-};
-
-export const DEPARTURE_STATUS_OPTIONS: DepartureStatusOption[] = [
-  { value: 'scheduled', label: DEPARTURE_STATUS_LABELS.scheduled },
-  { value: 'full', label: DEPARTURE_STATUS_LABELS.full },
-  { value: 'cancelled', label: DEPARTURE_STATUS_LABELS.cancelled },
-  { value: 'completed', label: DEPARTURE_STATUS_LABELS.completed }
-];
-
-export const DEFAULT_DEPARTURE_FILTERS: DepartureFilters = {};

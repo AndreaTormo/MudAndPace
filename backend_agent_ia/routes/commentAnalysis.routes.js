@@ -1,5 +1,5 @@
 const express = require('express');
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const controller = require('../controllers/commentAnalysis.controller');
 const validate = require('../middlewares/validate.middleware');
 const authenticateAdmin = require('../middlewares/authenticateAdmin.middleware');
@@ -19,7 +19,7 @@ function tooManyRequests(req, res) {
 const summaryLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  keyGenerator: (req) => `${req.ip ?? 'unknown'}:${req.params.departureId ?? 'unknown'}`,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.params.departureId ?? 'unknown'}`,
   standardHeaders: true,
   legacyHeaders: false,
   handler: tooManyRequests
@@ -28,7 +28,7 @@ const summaryLimiter = rateLimit({
 const sentimentLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  keyGenerator: (req) => req.user?.id ?? req.ip,
+  keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip),
   standardHeaders: true,
   legacyHeaders: false,
   handler: tooManyRequests

@@ -92,7 +92,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
 
           <app-theme-toggle />
 
-          @if (isAuthenticated()) {
+          @if (isAuthenticated() && !isAdmin()) {
             <button
               type="button"
               [class]="cartButtonClass"
@@ -169,6 +169,15 @@ import { UserAvatar } from '../user-avatar/user-avatar';
                   >
                     Mi perfil
                   </a>
+                  @if (!isAdmin()) {
+                    <a
+                      routerLink="/bookings"
+                      class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+                      (click)="closeMenus()"
+                    >
+                      Mis reservas
+                    </a>
+                  }
                   @if (isAdmin()) {
                     <a
                       routerLink="/admin/profiles"
@@ -190,6 +199,13 @@ import { UserAvatar } from '../user-avatar/user-avatar';
                       (click)="closeMenus()"
                     >
                       Análisis IA
+                    </a>
+                    <a
+                      routerLink="/admin/orders"
+                      class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+                      (click)="closeMenus()"
+                    >
+                      Pedidos y reservas
                     </a>
                     <a
                       routerLink="/events/trash"
@@ -254,7 +270,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
             <span class="text-sm font-medium text-gray-700">Tema</span>
             <app-theme-toggle />
           </div>
-          @if (isAuthenticated()) {
+          @if (isAuthenticated() && !isAdmin()) {
             <button
               type="button"
               class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
@@ -328,6 +344,14 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               Comentarios
             </a>
             <a
+              routerLink="/admin/orders"
+              routerLinkActive="bg-brand/10 text-brand"
+              class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="closeMenus()"
+            >
+              Pedidos y reservas
+            </a>
+            <a
               routerLink="/events/create"
               routerLinkActive="bg-brand/10 text-brand"
               class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
@@ -352,6 +376,16 @@ import { UserAvatar } from '../user-avatar/user-avatar';
           >
             Mi perfil
           </a>
+          @if (!isAdmin()) {
+            <a
+              routerLink="/bookings"
+              routerLinkActive="bg-brand/10 text-brand"
+              class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="closeMenus()"
+            >
+              Mis reservas
+            </a>
+          }
           <button
             type="button"
             class="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"

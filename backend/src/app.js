@@ -18,6 +18,13 @@ const ratingRoutes = require('./routes/rating.routes');
 const referenceRoutes = require('./routes/reference.routes');
 const shopRoutes = require('./routes/shop.routes');
 const cartRoutes = require('./routes/cart.routes');
+const checkoutRoutes = require('./routes/checkout.routes');
+const paymentStripeRoutes = require('./routes/payment_stripe.routes');
+const paymentPaypalRoutes = require('./routes/payment_paypal.routes');
+const paymentGoogleRoutes = require('./routes/payment_google.routes');
+const bookingRoutes = require('./routes/booking.routes');
+const adminRoutes = require('./routes/admin.routes');
+const bookingExpirationService = require('./services/bookingExpiration.service');
 const validate = require('./middlewares/validate.middleware');
 const errorMiddleware = require('./middlewares/error.middleware');
 const { AppError } = require('./utils/appError');
@@ -54,6 +61,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+app.use('/api/v1/payments/webhook/stripe', express.raw({ type: 'application/json' }));
+app.use('/api/v1/payments_stripe/webhook/stripe', express.raw({ type: 'application/json' }));
 app.use(
   express.json({
     limit: '2mb',
@@ -81,6 +90,13 @@ app.use('/api/v1/comments', commentRoutes);
 app.use('/api/v1/references', referenceRoutes);
 app.use('/api/v1/shop', shopRoutes);
 app.use('/api/v1/cart', cartRoutes);
+app.use('/api/v1/checkout', checkoutRoutes);
+app.use('/api/v1/payments_stripe', paymentStripeRoutes);
+app.use('/api/v1/payments', paymentStripeRoutes);
+app.use('/api/v1/payments_paypal', paymentPaypalRoutes);
+app.use('/api/v1/payments_google', paymentGoogleRoutes);
+app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/admin', adminRoutes);
 app.use(validate.notFound);
 app.use(errorMiddleware);
 
@@ -90,6 +106,7 @@ async function start() {
       throw new Error('JWT_SECRET no está definida');
     }
     await connectDatabase();
+    bookingExpirationService.startWorker();
     const port = Number(process.env.PORT) || 3000;
     app.listen(port, () => console.log(`API escuchando en http://localhost:${port}`));
   } catch (error) {

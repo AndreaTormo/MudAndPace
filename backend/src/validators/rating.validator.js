@@ -39,12 +39,10 @@ const reviewSchema = z.preprocess(
 );
 
 const createRatingSchema = z.object({ score: ratingScoreSchema, review: reviewSchema }).strict();
-const ratingIdParamsSchema = z.object({ id: objectIdSchema });
 const departureIdParamsSchema = z.object({ departureId: objectIdSchema });
 
 module.exports = {
   ratingScoreSchema,
   createRatingSchema,
-  ratingIdParamsSchema,
   departureIdParamsSchema
 };

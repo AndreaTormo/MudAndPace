@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const repository = require('../repositories/event.repository');
 const referenceRepository = require('../repositories/reference.repository');
+const departureRepository = require('../repositories/departure.repository');
+const ticketRepository = require('../repositories/ticket.repository');
 const eventImageService = require('./eventImage.service');
 const { AppError, normalizeAppError } = require('../utils/appError');
 const { buildMongoFilter, mergeValues } = require('../utils/queryBuilder');
@@ -314,6 +316,13 @@ class EventService {
   async softDelete(id) {
     try {
       validateId(id);
+      if (await ticketRepository.existsActiveByEventId(id)) {
+        throw new AppError(
+          'No se puede eliminar el evento porque tiene reservas activas o pendientes de pago',
+          409,
+          'EVENT_HAS_ACTIVE_BOOKINGS'
+        );
+      }
       const event = await repository.softDeleteById(id);
       if (!event) {
         const existing = await repository.findById(id, { includeDeleted: true });
@@ -346,6 +355,17 @@ class EventService {
   async hardDelete(id) {
     try {
       validateId(id);
+      const [hasDepartures, hasTickets] = await Promise.all([
+        departureRepository.existsByEventId(id),
+        ticketRepository.existsAnyByEventId(id)
+      ]);
+      if (hasDepartures || hasTickets) {
+        throw new AppError(
+          'No se puede eliminar definitivamente el evento porque tiene salidas o reservas asociadas',
+          409,
+          'EVENT_HAS_DEPARTURES_OR_BOOKINGS'
+        );
+      }
       const event = await repository.hardDeleteById(id);
       if (!event) {
         const existing = await repository.findById(id, { includeDeleted: true });
@@ -379,6 +399,13 @@ class EventService {
   async unpublish(id) {
     try {
       validateId(id);
+      if (await ticketRepository.existsActiveByEventId(id)) {
+        throw new AppError(
+          'No se puede pasar a borrador el evento porque tiene reservas activas o pendientes de pago',
+          409,
+          'EVENT_HAS_ACTIVE_BOOKINGS'
+        );
+      }
       const event = await repository.unpublishById(id);
       if (!event) {
         const existing = await repository.findById(id, { includeDeleted: true });

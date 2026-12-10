@@ -3,7 +3,7 @@ const Departure = require('../models/departure.model');
 const NOT_DELETED = { deleted_at: null };
 
 const POPULATE = [
-  { path: 'event', select: 'name slug startDate endDate status isActive' }
+  { path: 'event', select: 'name slug startDate endDate status isActive variants' }
 ];
 
 class DepartureRepository {
@@ -17,8 +17,10 @@ class DepartureRepository {
     );
   }
 
-  async findById(id) {
-    return this.populate(Departure.findOne({ _id: id, ...NOT_DELETED }));
+  async findById(id, session) {
+    const query = Departure.findOne({ _id: id, ...NOT_DELETED });
+    if (session) query.session(session);
+    return this.populate(query);
   }
 
   async findByIdIncludingDeleted(id) {
@@ -36,18 +38,6 @@ class DepartureRepository {
   async findByEventId(eventId) {
     return this.populate(
       Departure.find({ eventId, ...NOT_DELETED }).sort({ startDatetime: 1, _id: 1 })
-    );
-  }
-
-  async findUpcomingByEventId(eventId, now = new Date()) {
-    return this.populate(
-      Departure.find({
-        eventId,
-        ...NOT_DELETED,
-        isActive: true,
-        status: { $in: ['scheduled', 'full'] },
-        endDatetime: { $gte: now }
-      }).sort({ startDatetime: 1, _id: 1 })
     );
   }
 
@@ -81,6 +71,107 @@ class DepartureRepository {
     );
   }
 
+  async reserveTemporarySeats(id, quantity, now = new Date(), session) {
+    const query = Departure.findOneAndUpdate(
+      {
+        _id: id,
+        ...NOT_DELETED,
+        isActive: true,
+        status: 'scheduled',
+        startDatetime: { $gt: now },
+        $expr: {
+          $lte: [
+            { $add: ['$bookedParticipants', { $ifNull: ['$reservedParticipants', 0] }, quantity] },
+            '$capacity'
+          ]
+        }
+      },
+      { $inc: { reservedParticipants: quantity } },
+      { new: true, runValidators: true, session }
+    );
+    return this.populate(query);
+  }
+
+  async assignBibNumbers(id, quantity, session) {
+    const updated = await Departure.findOneAndUpdate(
+      { _id: id, ...NOT_DELETED },
+      { $inc: { lastBibNumber: quantity } },
+      { new: true, runValidators: true, session, projection: { lastBibNumber: 1 } }
+    );
+    if (!updated) {
+      return null;
+    }
+    return { first: updated.lastBibNumber - quantity + 1, last: updated.lastBibNumber };
+  }
+
+  async confirmReservedSeats(id, quantity, session) {
+    const query = Departure.findOneAndUpdate(
+      {
+        _id: id,
+        ...NOT_DELETED,
+        isActive: true,
+        status: 'scheduled',
+        $expr: {
+          $and: [
+            { $gte: [{ $ifNull: ['$reservedParticipants', 0] }, quantity] },
+            { $lte: [{ $add: ['$bookedParticipants', quantity] }, '$capacity'] }
+          ]
+        }
+      },
+      [
+        {
+          $set: {
+            bookedParticipants: { $add: ['$bookedParticipants', quantity] },
+            reservedParticipants: {
+              $subtract: [{ $ifNull: ['$reservedParticipants', 0] }, quantity]
+            },
+            status: {
+              $cond: [
+                { $gte: [{ $add: ['$bookedParticipants', quantity] }, '$capacity'] },
+                'full',
+                '$status'
+              ]
+            }
+          }
+        }
+      ],
+      { new: true, runValidators: true, session }
+    );
+    return this.populate(query);
+  }
+
+  async releaseReservedSeats(id, quantity, session) {
+    const query = Departure.findOneAndUpdate(
+      {
+        _id: id,
+        $expr: { $gte: [{ $ifNull: ['$reservedParticipants', 0] }, quantity] }
+      },
+      [
+        {
+          $set: {
+            reservedParticipants: {
+              $subtract: [{ $ifNull: ['$reservedParticipants', 0] }, quantity]
+            },
+            status: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$status', 'full'] },
+                    { $lt: ['$bookedParticipants', '$capacity'] }
+                  ]
+                },
+                'scheduled',
+                '$status'
+              ]
+            }
+          }
+        }
+      ],
+      { new: true, runValidators: true, session }
+    );
+    return this.populate(query);
+  }
+
   async softDeleteById(id) {
     return this.populate(
       Departure.findOneAndUpdate(
@@ -109,6 +200,47 @@ class DepartureRepository {
 
   async hardDeleteById(id) {
     return Departure.findOneAndDelete({ _id: id, deleted_at: { $ne: null } });
+  }
+
+  async existsByEventId(eventId) {
+    return Boolean(await Departure.exists({ eventId }));
+  }
+
+  async releaseConfirmedSeats(id, quantity, session) {
+    const query = Departure.findOneAndUpdate(
+      {
+        _id: id,
+        $expr: { $gte: [{ $ifNull: ['$bookedParticipants', 0] }, quantity] }
+      },
+      [
+        {
+          $set: {
+            bookedParticipants: {
+              $subtract: [{ $ifNull: ['$bookedParticipants', 0] }, quantity]
+            },
+            status: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$status', 'full'] },
+                    {
+                      $lt: [
+                        { $subtract: [{ $ifNull: ['$bookedParticipants', 0] }, quantity] },
+                        '$capacity'
+                      ]
+                    }
+                  ]
+                },
+                'scheduled',
+                '$status'
+              ]
+            }
+          }
+        }
+      ],
+      { new: true, runValidators: true, session }
+    );
+    return this.populate(query);
   }
 }
 

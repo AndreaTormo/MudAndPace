@@ -29,6 +29,12 @@ const CODE_MESSAGES: Record<string, string> = {
   IDEMPOTENCY_REQUIRED: 'No se pudo identificar esta acción. Inténtalo de nuevo.',
   IDEMPOTENCY_KEY_REUSED: 'Esta acción ya se usó con otros datos. Inténtalo de nuevo.',
   IDEMPOTENCY_IN_PROGRESS: 'Hay otra petición igual en curso. Espera un momento e inténtalo de nuevo.',
+  BOOKING_EXPIRED: 'La reserva ha expirado por superar el tiempo límite de pago.',
+  PAYMENT_NOT_CONFIRMABLE: 'Este pago ya no puede confirmarse.',
+  PAYMENT_NOT_FOUND: 'No se ha encontrado el pago solicitado.',
+  BOOKING_NOT_FOUND: 'No se ha encontrado la reserva solicitada.',
+  TRANSACTIONS_REQUIRED: 'Las transacciones de MongoDB son obligatorias para esta operación.',
+  USER_NOT_ACTIVE: 'Tu cuenta de usuario no está activa para realizar reservas.',
   EVENT_NOT_COMMENTABLE: 'El evento no admite comentarios en este momento.',
   RATING_UNAUTHENTICATED: 'Debes iniciar sesión para valorar esta salida.',
   RATING_NOT_FOUND: 'Todavía no tienes una valoración en esta salida.',
@@ -36,7 +42,14 @@ const CODE_MESSAGES: Record<string, string> = {
   RATING_SAVE_FAILED: 'No se ha podido guardar la valoración. Inténtalo de nuevo.',
   AI_UNAVAILABLE: 'El servicio de análisis IA no está disponible ahora mismo.',
   AI_TIMEOUT: 'El análisis IA ha tardado demasiado. Inténtalo de nuevo.',
-  AI_INVALID_RESPONSE: 'El servicio IA ha devuelto una respuesta inesperada.'
+  AI_INVALID_RESPONSE: 'El servicio IA ha devuelto una respuesta inesperada.',
+  DEPARTURE_HAS_ACTIVE_BOOKINGS: 'No se puede modificar o eliminar la salida porque tiene reservas activas o pendientes de pago.',
+  DEPARTURE_HAS_BOOKINGS: 'No se puede eliminar definitivamente la salida porque tiene reservas o pedidos asociados.',
+  EVENT_HAS_ACTIVE_BOOKINGS: 'No se puede despublicar o eliminar el evento porque tiene reservas activas o pendientes de pago.',
+  EVENT_HAS_DEPARTURES_OR_BOOKINGS: 'No se puede eliminar definitivamente el evento porque tiene salidas o reservas asociadas.',
+  DUPLICATE_PARTICIPANT_DOCUMENT: 'El documento del participante ya está inscrito en esta salida.',
+  BOOKING_EXPIRED_REFUNDED: 'La reserva expiró antes de confirmar el pago. Se ha iniciado el reembolso automático.',
+  ORDER_NOT_CANCELLABLE: 'Este pedido ya no está pendiente de pago y no se puede cancelar.'
 };
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {

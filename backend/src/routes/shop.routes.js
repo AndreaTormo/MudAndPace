@@ -7,15 +7,6 @@ const { shopListQuerySchema, shopSlugParamsSchema } = require('../validators/sho
 const router = express.Router();
 
 router.use(authenticate);
-/*
-router.get('/experiences', validate(shopListQuerySchema, 'query'), controller.getEvents);
-router.get(
-  '/experiences/:slug/departures',
-  validate(shopSlugParamsSchema, 'params'),
-  controller.getDeparturesByEventSlug
-);
-router.get('/experiences/:slug', validate(shopSlugParamsSchema, 'params'), controller.getEventBySlug);
-*/
 
 router.get('/events', validate(shopListQuerySchema, 'query'), controller.getEvents);
 router.get(

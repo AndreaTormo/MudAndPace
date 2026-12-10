@@ -18,4 +18,16 @@ function authorize(paramKey = null) {
   };
 }
 
+authorize.userOnly = (req, res, next) => {
+  if (!req.user) {
+    return next(new AppError('Authentication required', 401, 'AUTHENTICATION_REQUIRED'));
+  }
+
+  if (req.user.role !== 'USER') {
+    return next(new AppError('Solo los usuarios pueden realizar compras', 403, 'FORBIDDEN'));
+  }
+
+  return next();
+};
+
 module.exports = authorize;

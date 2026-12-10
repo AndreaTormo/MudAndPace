@@ -56,7 +56,7 @@ function commentContentValidator(control: AbstractControl): ValidationErrors | n
   imports: [ReactiveFormsModule, Pagination, RatingPanel, CommentSummary],
   providers: [CommentsStore],
   template: `
-    <section class="comment-section mt-5 border-t border-gray-200 pt-5 dark:border-line">
+    <section class="comment-section mt-5 flex flex-col gap-3 border-t border-gray-200 pt-5 dark:border-line">
       <div class="mb-3 flex items-center justify-between gap-3">
         <h3 class="text-sm font-semibold text-gray-900">Comentarios</h3>
         <span class="text-xs text-gray-400">{{ store.pagination().total }} comentarios</span>

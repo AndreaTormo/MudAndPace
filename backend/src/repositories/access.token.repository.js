@@ -31,10 +31,6 @@ class AccessTokenRepository {
   async deleteAllByUserId(userId) {
     return AccessToken.deleteMany({ userId });
   }
-
-  async deleteExpired() {
-    return AccessToken.deleteMany({ expiresAt: { $lte: new Date() } });
-  }
 }
 
 module.exports = new AccessTokenRepository();

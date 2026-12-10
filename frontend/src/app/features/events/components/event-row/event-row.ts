@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Event, STATUS_LABELS } from '../../../../core/models/event.model';
+import { Event } from '../../../../core/models/event.model';
 import { formatDate, formatDistance, formatElevation, formatPrice } from '../../../../shared/utils/format.util';
 
 @Component({

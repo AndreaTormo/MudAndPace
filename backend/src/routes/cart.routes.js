@@ -1,6 +1,7 @@
 const express = require('express');
 const controller = require('../controllers/cart.controller');
 const authenticate = require('../middlewares/authenticate.middleware');
+const authorize = require('../middlewares/authorize.middleware');
 const validate = require('../middlewares/validate.middleware');
 const idempotency = require('../middlewares/idempotency.middleware');
 const {
@@ -11,7 +12,7 @@ const {
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, authorize.userOnly);
 
 router.get('/', controller.get);
 router.post('/items', validate(addCartItemSchema, 'body'), idempotency.cart, controller.addItem);

@@ -9,6 +9,7 @@ import {
 } from '../../../../core/models/event.model';
 import { ShopFilters } from '../../../../core/models/shop.model';
 import { ShopService } from '../../../../core/services/shop.service';
+import { AuthStore } from '../../../../core/stores/auth.store';
 import { CartStore } from '../../../../core/stores/cart.store';
 import { ShopStore } from '../../../../core/stores/shop.store';
 import { CommentSection } from '../../../events/components/comment-section/comment-section';
@@ -77,7 +78,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
           <span class="truncate font-medium text-gray-800">{{ ev.name }}</span>
         </nav>
 
-        <div class="shop-detail-grid grid gap-8 lg:grid-cols-3">
+        <div class="shop-detail-grid grid gap-8 md:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)] lg:grid-cols-3">
           <div class="shop-detail-main space-y-12 lg:col-span-2">
             <section class="shop-detail-gallery overflow-hidden rounded-2xl border border-gray-200 bg-surface shadow-sm">
               <div class="relative aspect-[16/10] bg-gradient-to-br from-brand/10 to-brand/25">
@@ -118,12 +119,10 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                   </button>
                 }
 
-                @if (images().length > 0) {
-                  <span class="shop-gallery-counter">
-                    {{ imageIndex() + 1 }} / {{ images().length }}
-                  </span>
+              @if (images().length > 0) {
+                   <span class="shop-gallery-counter"></span>
                 }
-              </div>
+               </div>
 
               @if (images().length > 1) {
                 <div class="flex gap-2 overflow-x-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -183,29 +182,37 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                   </div>
                 </header>
 
-                <div class="space-y-3">
-                  <h2 class="text-sm font-semibold uppercase tracking-[0.08em] text-gray-500 dark:text-gray-500">Descripción</h2>
-                  @if (ev.description) {
-                    <p class="max-w-3xl whitespace-pre-line text-base leading-relaxed text-gray-800 dark:text-gray-900">
-                      {{ ev.description }}
-                    </p>
-                  } @else {
-                    <p class="text-base text-gray-500 dark:text-gray-500">Este evento no tiene descripción.</p>
-                  }
-                </div>
-
                 <section class="rounded-[16px] border border-gray-200 bg-gray-50 p-4 sm:p-6 dark:border-line dark:bg-night2">
                   <h2 class="font-display text-lg font-semibold text-gray-900 dark:text-gray-900">Ficha técnica</h2>
                   <div class="mt-4 border-t border-gray-200 dark:border-line"></div>
                   <dl class="shop-spec-grid mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    <div>
-                      <dt class="text-xs uppercase tracking-wide text-gray-500">Distancia total</dt>
-                      <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatDistance(ev.distanceKm) }}</dd>
-                    </div>
-                    <div>
-                      <dt class="text-xs uppercase tracking-wide text-gray-500">Desnivel positivo</dt>
-                      <dd class="mt-0.5 text-base font-semibold text-brand dark:text-accent">{{ formatElevation(ev.elevationGain) }}</dd>
-                    </div>
+                    @if (selectedVariant(); as variant) {
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Modalidad</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ variant.name }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Distancia total</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatDistance(variant.distanceKm) }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Desnivel positivo</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-brand dark:text-accent">{{ formatElevation(variant.elevationGain) }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Precio</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatPrice(variant.price) }}</dd>
+                      </div>
+                    } @else {
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Distancia total</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatDistance(ev.distanceKm) }}</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs uppercase tracking-wide text-gray-500">Desnivel positivo</dt>
+                        <dd class="mt-0.5 text-base font-semibold text-brand dark:text-accent">{{ formatElevation(ev.elevationGain) }}</dd>
+                      </div>
+                    }
                     <div>
                       <dt class="text-xs uppercase tracking-wide text-gray-500">Categoría</dt>
                       <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ ev.category?.name || '-' }}</dd>
@@ -214,12 +221,6 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                       <div>
                         <dt class="text-xs uppercase tracking-wide text-gray-500">Dificultad</dt>
                         <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ difficulty }}</dd>
-                      </div>
-                    }
-                    @if (ev.elevationLossM !== null && ev.elevationLossM !== undefined) {
-                      <div>
-                        <dt class="text-xs uppercase tracking-wide text-gray-500">Desnivel negativo</dt>
-                        <dd class="mt-0.5 text-base font-semibold text-gray-900 dark:text-gray-900">{{ formatElevation(ev.elevationLossM) }}</dd>
                       </div>
                     }
                   </dl>
@@ -404,7 +405,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                     <p class="text-sm text-gray-500">No hay salidas disponibles para esta experiencia.</p>
                   </div>
                 } @else {
-                  <div class="shop-departure-list max-h-80 space-y-2 overflow-y-auto pr-1">
+                  <div class="shop-departure-list space-y-2 pr-1">
                     @for (departure of store.departures(); track departure._id) {
                       <button
                         type="button"
@@ -466,6 +467,10 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                         <button type="button" disabled class="button-primary mt-3 w-full opacity-60">
                           Sin plazas disponibles
                         </button>
+                      } @else if (auth.isAdmin()) {
+                        <p class="mt-3 text-center text-xs text-gray-500">
+                          Vista de administrador: solo los usuarios pueden realizar compras.
+                        </p>
                       } @else {
                         <button
                           type="button"
@@ -505,6 +510,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
 })
 export class ShopDetail implements OnInit, OnDestroy {
   protected readonly store = inject(ShopStore);
+  protected readonly auth = inject(AuthStore);
   protected readonly cart = inject(CartStore);
   private readonly shopService = inject(ShopService);
   private readonly route = inject(ActivatedRoute);
@@ -517,6 +523,24 @@ export class ShopDetail implements OnInit, OnDestroy {
   protected readonly event = this.store.event;
   protected readonly images = computed(() => this.event()?.images ?? []);
   protected readonly variants = computed(() => this.event()?.variants ?? []);
+  protected readonly selectedVariant = computed<EventVariant | null>(() => {
+    const variants = this.variants();
+    if (variants.length === 0) {
+      return null;
+    }
+
+    const selectedDeparture = this.store.selectedDeparture();
+    if (selectedDeparture) {
+      const matched = variants.find(
+        (variant) => this.departureForVariant(variant)?._id === selectedDeparture._id
+      );
+      if (matched) {
+        return matched;
+      }
+    }
+
+    return variants[0];
+  });
 
   protected readonly activeImage = computed(() => {
     const images = this.images();

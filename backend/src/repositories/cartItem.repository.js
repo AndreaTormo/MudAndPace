@@ -44,6 +44,10 @@ class CartItemRepository {
     return CartItem.deleteMany({ cart_id: cartId }, { session });
   }
 
+  async deleteByDepartureId(departureId, session) {
+    return CartItem.deleteMany({ departure_id: departureId }, { session });
+  }
+
   async aggregateTotals(cartId, session) {
     const pipeline = [
       { $match: { cart_id: cartId } },

@@ -21,6 +21,13 @@ export const routes: Routes = [
           import('./features/profile/profile').then((m) => m.ProfilePage)
       },
       {
+        path: 'bookings',
+        loadComponent: () =>
+          import('./features/bookings/pages/my-bookings/my-bookings').then(
+            (m) => m.MyBookingsPage
+          )
+      },
+      {
         path: 'admin/profiles',
         canActivate: [adminGuard],
         loadComponent: () =>
@@ -43,6 +50,19 @@ export const routes: Routes = [
           import('./features/admin/pages/admin-analytics/admin-analytics').then(
             (m) => m.AdminAnalyticsPage
           )
+      },
+      {
+        path: 'admin/orders',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/pages/admin-orders/admin-orders').then(
+            (m) => m.AdminOrdersPage
+          )
+      },
+      {
+        path: 'admin/bookings',
+        redirectTo: 'admin/orders',
+        pathMatch: 'full'
       },
       {
         path: 'events',

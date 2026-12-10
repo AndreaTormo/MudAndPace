@@ -17,8 +17,10 @@ class UserRepository {
     return mongoQuery;
   }
 
-  async findById(id) {
-    return User.findOne({ _id: id, ...NOT_DELETED });
+  async findById(id, session) {
+    const query = User.findOne({ _id: id, ...NOT_DELETED });
+    if (session) query.session(session);
+    return query;
   }
 
   async findByIdIncludingDeleted(id) {
