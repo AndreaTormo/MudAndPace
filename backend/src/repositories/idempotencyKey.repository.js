@@ -2,8 +2,8 @@ const IdempotencyKey = require('../models/idempotency.key.model');
 const { AppError } = require('../utils/appError');
 
 class IdempotencyKeyRepository {
-  async findCompleted(userId, key) {
-    return IdempotencyKey.findOne({ user_id: userId, key }).lean();
+  async findCompleted(userId, key, scope = 'cart') {
+    return IdempotencyKey.findOne({ user_id: userId ?? null, key, scope }).lean();
   }
 
   async createCompleted(data, session) {

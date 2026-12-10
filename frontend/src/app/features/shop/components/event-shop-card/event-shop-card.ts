@@ -1,6 +1,9 @@
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { Params, RouterLink } from '@angular/router';
 import { ShopEvent } from '../../../../core/models/shop.model';
+import { ElevationProfile } from '../../../../shared/components/elevation-profile/elevation-profile';
+import { MountainSilhouette } from '../../../../shared/components/mountain-silhouette/mountain-silhouette';
 import { StarRating } from '../../../../shared/components/star-rating/star-rating';
 import { resolveAssetUrl } from '../../../../shared/utils/asset.util';
 import {
@@ -9,46 +12,48 @@ import {
   formatElevation,
   formatPrice
 } from '../../../../shared/utils/format.util';
+import { hashSeed } from '../../../../shared/utils/seeded-random.util';
 
 @Component({
   selector: 'app-event-shop-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, StarRating],
+  imports: [NgClass, RouterLink, StarRating, MountainSilhouette, ElevationProfile],
   template: `
-    <button
-      type="button"
-      (click)="selected.emit(event())"
-      class="shop-event-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-surface text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+    <a
+      [routerLink]="['/shop/experiences', event().slug]"
+      [queryParams]="queryParams()"
+      [attr.aria-label]="event().name"
+      class="shop-event-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-surface text-left transition-transform duration-200 ease-out will-change-transform hover:-translate-y-[3px] focus-visible:outline-none active:scale-[0.99]"
     >
       <div
-        class="shop-card-cover relative shrink-0 overflow-hidden bg-gradient-to-br from-brand/10 to-brand/25"
+        class="shop-card-cover relative shrink-0 overflow-hidden"
         [ngClass]="featured() ? 'h-56 sm:h-64' : 'h-44'"
       >
         @if (showImage(); as url) {
           <img
             [src]="url"
-            [alt]="event().name"
+            alt=""
             loading="lazy"
             (error)="imageFailed.set(true)"
-            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           />
         } @else {
-          <div class="flex h-full w-full items-center justify-center">
-            <svg class="h-12 w-12 text-brand/50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
+          <app-mountain-silhouette
+            class="absolute inset-0"
+            [seed]="seed()"
+            [elevationGain]="event().elevationGain"
+          />
         }
 
         @if (event().category; as category) {
-          <span class="absolute left-3 top-3 rounded-full bg-surface/90 px-2 py-0.5 text-xs font-medium text-brand shadow-sm">
+          <span class="shop-card-chip absolute left-3 top-3 rounded-full border px-2 py-0.5 text-xs font-medium">
             {{ category.name }}
           </span>
         }
 
         @if (hasRating()) {
-          <span class="shop-card-rating absolute right-3 top-3 rounded-full bg-surface/95 px-2 py-1 shadow-sm">
+          <span class="shop-card-rating absolute right-3 top-3 rounded-full border px-2 py-1">
             <app-star-rating
               [value]="event().rating!.average"
               [readOnly]="true"
@@ -97,11 +102,21 @@ import {
           }
         </div>
 
-        @if (variants().length > 0) {
+        <app-elevation-profile
+          class="shop-card-profile mt-4 block h-8 w-full"
+          [seed]="seed()"
+        />
+
+        @if (visibleVariants().length > 0) {
           <div class="shop-card-variants mt-3 flex flex-wrap gap-1.5">
-            @for (variant of variants(); track $index) {
-              <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+            @for (variant of visibleVariants(); track $index) {
+              <span class="rounded-full border px-2.5 py-1 text-xs font-medium">
                 {{ variant.name }} · {{ formatDistance(variant.distanceKm) }}
+              </span>
+            }
+            @if (remainingVariants() > 0) {
+              <span class="rounded-full border px-2.5 py-1 text-xs font-medium">
+                +{{ remainingVariants() }}
               </span>
             }
           </div>
@@ -109,27 +124,34 @@ import {
 
         <div class="shop-card-footer mt-auto flex items-end justify-between gap-3 pt-4">
           <div class="min-w-0">
-            <span class="block text-xs text-gray-500">
+            <span class="shop-card-specs block">
               {{ distanceText() }} · {{ elevationText() }}
             </span>
             <span class="shop-card-detail mt-1 block text-xs font-semibold text-brand">
               Ver detalles →
             </span>
           </div>
-          <span class="shrink-0 text-base font-bold text-brand">{{ priceText() }}</span>
+          <span class="shop-card-price shrink-0 text-lg font-bold">{{ priceText() }}</span>
         </div>
       </div>
-    </button>
+    </a>
   `
 })
 export class EventShopCard {
   readonly event = input.required<ShopEvent>();
   readonly featured = input(false);
-  readonly selected = output<ShopEvent>();
+  readonly queryParams = input<Params | null>(null);
 
   protected readonly variants = computed(() => this.event().variants ?? []);
+  protected readonly visibleVariants = computed(() => this.variants().slice(0, 3));
+  protected readonly remainingVariants = computed(() =>
+    Math.max(0, this.variants().length - this.visibleVariants().length)
+  );
   protected readonly hasRating = computed(() => (this.event().rating?.total ?? 0) > 0);
   protected readonly formatDistance = formatDistance;
+  protected readonly seed = computed(() =>
+    hashSeed(this.event().slug || this.event()._id || this.event().name)
+  );
 
   protected readonly imageFailed = signal(false);
   protected readonly imageUrl = computed(() => {

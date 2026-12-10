@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./Mountain1.png" alt="Logo de MudAndPace" width="200">
+##  ⛰️ MUD AND PACE
 
 <br>
 <br>
@@ -16,37 +16,30 @@
 
 MudAndPace es una plataforma web centrada en el mundo del trail running, concebida para explorar experiencias de montaña y acercar a los corredores a la emoción de las carreras de trail, inspiradas en circuitos como UTMB World Series y Golden Trail World Series (GTWS).
 
-El proyecto está desarrollado con **Angular** para el frontend y una **API REST con Node.js, Express y MongoDB** para el backend. Actualmente permite registrarse, iniciar sesión, gestionar el perfil y consultar eventos de trail running; los administradores pueden crear, editar, publicar y gestionar eventos y su papelera.
+El proyecto está desarrollado con **Angular 18** para el frontend, una **API REST con Node.js, Express y MongoDB (replica set `rs0`)** para el backend principal, un **servidor de IA** (Groq + Open-Meteo) y un **API Gateway** en Express. Incluye tienda de experiencias y salidas, carrito con idempotencia, reservas temporales de 15 minutos con Stripe y pagos simulados, comentarios con moderación y analítica de sentimiento.
 
 ## ✨ Funcionalidades
 
 ### Frontend
-- Registro, login, verificación de email, reenvío, olvido y reset de contraseña.
-- Perfil editable con datos personales, avatar por URL o subida de foto y logout.
-- Guards `authGuard`, `adminGuard` (fichero propio) y `guestGuard`; interceptor que añade el Bearer, detecta token caducado y redirige ante 401 con `returnUrl`.
-- Listado de eventos con filtros por estado, categoría, ubicación, distancia y fechas.
-- Búsqueda de eventos por su identificador.
-- Vista de calendario mensual en el dashboard, solo para `ADMIN`, con agenda en móvil y eventos de varios días.
-- Eventos con al menos 3 modalidades propias (por ejemplo, `OCC`, `CCC`, `UTMB` o `20K`, `50K`, `100K`) con distancia, desnivel y precio.
-- Páginas de detalle con mapa de ubicación (OpenStreetMap), características técnicas y modalidades.
-- Formularios para crear y editar eventos con validaciones en el cliente, solo para `ADMIN`.
-- Edición desde el dashboard limitada a `name`, `description`, `categoryId`, `locationId`, `distanceKm`, `elevationGain` y `variants`.
-- Gestión de eventos: publicar/despublicar y borrado lógico con recuperación.
-- Papelera de eventos con restauración y eliminación definitiva, solo para `ADMIN`.
-- Navbar/sidebar con secciones de administración visibles solo para `ADMIN`.
-- Estados de carga, errores y resultados vacíos.
-- Manejo centralizado de errores y mensajes en español.
-- Gestión del estado con Angular Signals y componentes con `OnPush`.
+- Autenticación con cookies `httpOnly`, refresco automático de sesión, perfil editable con avatar (URL o subida de imagen) y logout.
+- Guards `authGuard`, `adminGuard` y `guestGuard`; interceptores para refresco de sesión ante `401` (con `returnUrl`), loading y errores en español.
+- Tienda (`/shop`, `/shop/experiences`) con detalle de salidas, plazas disponibles, valoraciones y comentarios.
+- Cesta (`/shop/cart`) con formulario de participantes (validación de DNI/NIE/pasaporte), cuenta atrás en vivo de los 15 minutos de reserva y recuperación de reservas pendientes tras recargar la página.
+- Mis reservas (`/bookings`) con filtros, cuenta atrás en vivo y pago pendiente con Stripe.
+- Vista de calendario mensual en `/events` solo para `ADMIN`, con agenda en móvil y eventos de varios días.
+- Eventos con al menos 3 modalidades propias (`variants`) con distancia, desnivel y precio; detalle con mapa OpenStreetMap.
+- Panel de administración: gestión de eventos y salidas (con papelera y restauración), pedidos/reservas, moderación de comentarios (`/admin/comments`), perfiles (`/admin/profiles`) y analítica de sentimiento (`/admin/analytics`).
+- Gestión del estado con Angular Signals y componentes standalone con `ChangeDetectionStrategy.OnPush`.
 
 ### Backend
-- Autenticación JWT con verificación de email y reset de contraseña.
-- RBAC (`USER`/`ADMIN`) y ABAC para usuarios y perfiles.
-- API REST para eventos: listado con filtros, detalle, creación, edición, publicación, imágenes, modalidades embebidas y borrado lógico.
-- Modelos de usuario, perfil, organizador, categoría y ubicación.
-- Validación de datos con Zod y esquemas de Mongoose.
-- Rate limiting en auth y login.
-- Gestión centralizada de errores y respuestas uniformes.
-- Middleware de seguridad, CORS, logging y gestión de rutas no encontradas.
+- Autenticación JWT (`access_tokens` y `refresh_tokens` en MongoDB), RBAC (`USER`/`ADMIN`) y ABAC para usuarios, perfiles y pedidos.
+- API REST para eventos, salidas (`departures`), referencias, tienda, comentarios y valoraciones.
+- Carrito con control de concurrencia optimista (`X-Expected-Version`) e `Idempotency-Key`.
+- Checkout transaccional con reserva temporal de plazas (`15 min`), asignación de dorsales (`bibNumber`), prevención de DNI duplicado por salida y cancelación voluntaria.
+- Pagos con Stripe (`PaymentIntent`, confirmación idempotente, webhook firmado, cancelación de intents expirados y reembolso automático si un cobro llega tras expirar la reserva) + PayPal y Google Pay simulados en desarrollo.
+- Integridad referencial entre eventos, salidas, pedidos, tickets y carrito (bloqueo de borrado con reservas activas/históricas).
+- Worker periódico (`BookingExpirationService`) que libera plazas y cancela pedidos vencidos cada 60 s.
+- Validación estricta con Zod (`.strict()`) y Mongoose, rate limiting, Helmet, CORS y logging con Morgan.
 
 ## 🧰 Tecnologías
 
@@ -65,37 +58,31 @@ El proyecto está desarrollado con **Angular** para el frontend y una **API REST
 
 ## 🏗️ Arquitectura
 
-MudAndPace está dividido en dos aplicaciones independientes: frontend y backend.
+MudAndPace está dividido en cuatro aplicaciones npm independientes orquestadas desde la raíz:
 
 ```text
 MudAndPace/
-├── backend/
+├── api_gateway/           # Gateway Express (puerto 4000)
+├── backend/               # API Express + Mongoose (puerto 3000)
 │   └── src/
-│       ├── config/          # Configuración de base de datos y seed
-│       ├── controllers/     # Controladores HTTP
-│       ├── middlewares/     # Auth, RBAC, validación, uploads y errores
-│       ├── models/          # Modelos de Mongoose
-│       ├── repositories/    # Acceso a datos
-│       ├── routes/          # Endpoints de la API
-│       ├── services/        # Lógica de negocio, reglas ABAC y errores
-│       ├── utils/           # JWT, tokens, AppError, slugify, sku…
-│       ├── validators/      # Esquemas Zod
+│       ├── config/        # Configuración de base de datos y seed
+│       ├── controllers/   # Controladores HTTP
+│       ├── middlewares/   # Auth, RBAC, idempotencia, validación, uploads y errores
+│       ├── models/        # Modelos de Mongoose
+│       ├── repositories/  # Acceso a datos y operaciones atómicas
+│       ├── routes/        # Endpoints de la API
+│       ├── services/      # Lógica de negocio, checkout, pagos y expiración
+│       ├── utils/         # Transacciones, JWT, AppError, Stripe, slugify, sku…
+│       ├── validators/    # Esquemas Zod
 │       ├── app.js
 │       └── seed.js
-└── frontend/
+├── backend_agent_ia/      # Asistente Groq + clima + sentimiento (puerto 3001)
+└── frontend/              # App Angular 18 standalone (puerto 4200)
     └── src/
-        ├── environments/    # Configuración por entorno
+        ├── environments/  # Configuración por entorno
         └── app/
-            ├── core/
-            │   ├── guards/
-            │   ├── interceptors/
-            │   ├── models/
-            │   ├── services/
-            │   └── stores/
-            ├── features/
-            │   ├── auth/
-            │   ├── events/
-            │   └── profile/
+            ├── core/      # Guards, interceptors, models, services y stores (Signals)
+            ├── features/  # auth, shop, bookings, events, profile, admin
             ├── layouts/
             └── shared/
 ```
@@ -107,10 +94,20 @@ En el frontend, las páginas interactúan con stores de signals, que utilizan lo
 ## ⚙️ Requisitos
 
 - Node.js 18 o superior y npm.
-- MongoDB 6 o superior, o Docker.
+- MongoDB 6 o superior (configurado como replica set `rs0`) o Docker.
 - Los paquetes del frontend y del backend instalados.
 
 ## 🚀 Instalación y ejecución
+
+`npm start` arranca MongoDB automáticamente si el puerto 27017 no responde (`mongodb://localhost:27017/trail_running`, replica set `rs0`, obligatorio para las transacciones de checkout y pagos), sin necesidad de administrador. Si tienes el servicio `MongoDB` de Windows corriendo en modo standalone, detenlo antes (`Stop-Service MongoDB` en PowerShell administrador) para que pueda iniciarse `rs0`. Para gestionarlo por separado:
+
+```bash
+npm run mongo:local:start   # arranca el mongod local en .mongo/
+npm run mongo:local:stop    # lo detiene
+npm run mongo:status        # debe indicar rs0 PRIMARY
+```
+
+Si no tienes MongoDB instalado, Docker es una alternativa opcional: `npm run mongo:up` (y `npm run mongo:down` para apagarlo). No uses el servicio local y Docker a la vez, comparten el puerto 27017.
 
 ### 1. Backend
 
@@ -157,7 +154,7 @@ cd backend
 npm run seed
 ```
 
-El seed repuebla eventos, hosts, categorías, ubicaciones, experiencias e imágenes. No borra usuarios ni perfiles, pero sí el contenido existente. Deja 12 eventos y 13 ubicaciones; todos los eventos incluyen al menos 3 modalidades. `UTMB Mont-Blanc 2027` usa `OCC`, `CCC` y `UTMB`, y `Val d'Aran by UTMB 2027` usa `20K`, `50K` y `100K`.
+El seed repuebla eventos, salidas, hosts, categorías, ubicaciones, experiencias, imágenes, comentarios y valoraciones de ejemplo. No borra usuarios ni perfiles, pero sí el contenido existente. Deja 14 eventos, 42 salidas y 13 ubicaciones; todos los eventos incluyen al menos 3 modalidades (`UTMB Mont-Blanc 2027` usa `OCC`, `CCC` y `UTMB`, y `Val d'Aran by UTMB 2027` usa `20K`, `50K` y `100K`).
 
 ### 5. Frontend
 
@@ -240,7 +237,28 @@ Las modalidades se guardan en el array embebido `variants` de cada evento, con `
 | `GET` | `/references/locations` | Lista ubicaciones activas |
 | `GET` | `/references/hosts` | Lista organizadores activos |
 
-### Asistente y clima (servidor de IA)
+### Tienda, Cesta, Checkout, Pagos y Reservas
+
+| Método | Endpoint | Acceso / Descripción |
+|---|---|---|
+| `GET` | `/shop/experiences` | Catálogo público/autenticado de experiencias |
+| `GET` | `/shop/experiences/:slug` | Detalle de experiencia y salidas |
+| `GET` | `/cart` | Obtiene la cesta activa del usuario |
+| `POST` | `/cart/items` | Añade salida (requiere `Idempotency-Key` y `X-Expected-Version`) |
+| `PATCH` | `/cart/items/:itemId` | Cambia cantidad (`Idempotency-Key` + `X-Expected-Version`) |
+| `DELETE` | `/cart/items/:itemId` | Elimina ítem (`Idempotency-Key` + `X-Expected-Version`) |
+| `POST` | `/checkout` | Reserva plazas 15 min, asigna dorsales y crea pedido/pago (`Idempotency-Key` + `X-Expected-Version`) |
+| `POST` | `/checkout/confirm` | Confirma pago Stripe del pedido (`Idempotency-Key`) |
+| `POST` | `/checkout/:orderId/cancel` | Cancela reserva `pending_payment` y libera plazas al instante |
+| `POST` | `/payments_stripe/:orderId/intent` | Crea o recupera `PaymentIntent` de Stripe |
+| `POST` | `/payments_stripe/:orderId/confirm` | Confirma pago Stripe (`Idempotency-Key`) |
+| `POST` | `/payments_stripe/webhook/stripe` | Webhook firmado de Stripe (`succeeded`, `payment_failed`, `canceled`, `charge.refunded`) |
+| `POST` | `/payments_paypal/:orderId/pay` | Pago simulado PayPal (solo dev con `ENABLE_SIMULATED_PAYMENTS=true`) |
+| `POST` | `/payments_google/:orderId/pay` | Pago simulado Google Pay (solo dev con `ENABLE_SIMULATED_PAYMENTS=true`) |
+| `GET` | `/bookings` | Lista reservas/tickets del usuario autenticado |
+| `GET` | `/bookings/:id` | Detalle de una reserva |
+
+### Asistente, clima y sentimiento (servidor de IA)
 
 Base URL: `http://localhost:4000/api/v1` (gateway → IA en `http://localhost:3001`)
 
@@ -248,6 +266,8 @@ Base URL: `http://localhost:4000/api/v1` (gateway → IA en `http://localhost:30
 |---|---|---|
 | `POST` | `/agent/chat` | Chat con el asistente (Groq) |
 | `GET` | `/agent/weather` | Previsión meteorológica (Open-Meteo) |
+| `GET` | `/agent/comments/:departureId/summary` | Resumen IA de comentarios de una salida |
+| `GET` | `/agent/comments/sentiment` | Análisis de sentimiento global (solo `ADMIN`) |
 
 Comprobación del estado de los servidores:
 
@@ -307,8 +327,15 @@ La compilación de producción se genera en `dist/trail_running_frontend_v3/`.
 | `npm run dev` | Inicia la API en modo desarrollo |
 | `npm start` | Inicia la API con Node |
 | `npm run seed` | Carga los datos de ejemplo |
+| `npm test` | Ejecuta los tests unitarios y de seguridad con Jest |
 
-No hay tests automatizados; la verificación se realiza manualmente contra la API y la app.
+### Servidor de IA (`backend_agent_ia/`)
+
+| Comando | Descripción |
+|---|---|
+| `npm run dev` | Inicia el servidor IA en modo desarrollo |
+| `npm start` | Inicia el servidor IA con Node |
+| `npm test` | Ejecuta los tests de resumen y sentimiento con Jest |
 
 ## 🤝 Contribuciones
 

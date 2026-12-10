@@ -43,10 +43,21 @@ function versionConflict() {
   );
 }
 
+function assertActive(cart) {
+  if (cart?.status && cart.status !== 'active') {
+    throw new AppError(
+      'El carrito ya no está activo. Actualiza la página para ver el nuevo carrito.',
+      409,
+      'CART_NOT_ACTIVE'
+    );
+  }
+}
+
 function assertVersion(cart, expectedVersion) {
   if (!cart || cart.version !== expectedVersion) {
     throw versionConflict();
   }
+  assertActive(cart);
 }
 
 function serializeDeparture(item) {
@@ -88,6 +99,9 @@ function serializeCart(cart, items) {
     version: cart.version ?? 0,
     total: cart.total ?? 0,
     total_items: cart.total_items ?? 0,
+    status: cart.status ?? 'active',
+    orderId: cart.orderId ? String(cart.orderId) : null,
+    processedAt: cart.processedAt ?? null,
     items: items.map(serializeCartItem),
     created_At: cart.created_At,
     updated_at: cart.updated_at

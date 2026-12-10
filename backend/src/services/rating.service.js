@@ -37,10 +37,6 @@ function summaryFromAggregate(row = null, mine = null) {
   };
 }
 
-function emptySummary() {
-  return { average: null, total: 0, mine: null };
-}
-
 function serializeRating(rating, { actor } = {}) {
   return {
     _id: String(rating._id),
@@ -196,5 +192,4 @@ class RatingService {
 }
 
 module.exports = new RatingService();
-module.exports.emptySummary = emptySummary;
 module.exports.serializeRating = serializeRating;

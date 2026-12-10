@@ -33,10 +33,6 @@ class RefreshTokenRepository {
   async deleteAllByUserId(userId) {
     return RefreshToken.deleteMany({ userId });
   }
-
-  async deleteExpired() {
-    return RefreshToken.deleteMany({ expiresAt: { $lte: new Date() } });
-  }
 }
 
 module.exports = new RefreshTokenRepository();

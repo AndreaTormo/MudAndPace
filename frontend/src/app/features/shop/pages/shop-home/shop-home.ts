@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EventCategory, EventHost, EventLocation } from '../../../../core/models/event.model';
-import { ShopEvent, ShopFilters } from '../../../../core/models/shop.model';
+import { ShopFilters } from '../../../../core/models/shop.model';
 import { ShopService } from '../../../../core/services/shop.service';
 import { ShopStore } from '../../../../core/stores/shop.store';
 import { Carousel } from '../../../../shared/components/carousel/carousel';
@@ -12,6 +12,7 @@ import { SkeletonLoader } from '../../../../shared/components/skeleton-loader/sk
 import { CategoryCard } from '../../components/category-card/category-card';
 import { EventShopCard } from '../../components/event-shop-card/event-shop-card';
 import { HostCard } from '../../components/host-card/host-card';
+import { RevealOnScroll } from '../../../../shared/directives/reveal-on-scroll.directive';
 import { LocationCard } from '../../components/location-card/location-card';
 import { MountainDivider } from '../../components/mountain-divider/mountain-divider';
 import { ShopHero } from '../../components/shop-hero/shop-hero';
@@ -28,6 +29,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
     HostCard,
     LocationCard,
     MountainDivider,
+    RevealOnScroll,
     RouterLink,
     ShopHero,
     SkeletonLoader,
@@ -36,29 +38,6 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
   template: `
     <div class="shop-landing paper-texture">
       <app-shop-hero [queryParams]="shopQueryParams()" />
-
-      <section class="shop-quick-access border-b border-gray-200 bg-surface/60">
-        <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand">Explora MudAndPace</p>
-            <p class="mt-1 text-sm text-gray-600">
-              Carreras, organizadores y destinos de montaña en un solo lugar.
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <a
-              [routerLink]="['/shop/experiences']"
-              [queryParams]="shopQueryParams()"
-              class="shop-quick-link"
-            >
-              Ver catálogo completo
-            </a>
-            <a href="#categorias" class="shop-quick-link shop-quick-link-secondary">Categorías</a>
-            <a href="#organizadores" class="shop-quick-link shop-quick-link-secondary">Organizadores</a>
-            <a href="#destinos" class="shop-quick-link shop-quick-link-secondary">Destinos</a>
-          </div>
-        </div>
-      </section>
 
       <div class="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:px-8">
         <div class="space-y-14">
@@ -83,7 +62,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 </a>
               </div>
               <div class="px-2">
-                <app-carousel [items]="store.categories()">
+                <app-carousel [items]="store.categories()" itemClass="w-60 sm:w-64">
                   <ng-template #item let-category>
                     <app-category-card [category]="category" (selected)="onCategorySelect($event)" />
                   </ng-template>
@@ -108,7 +87,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 </a>
               </div>
               <div class="px-2">
-                <app-carousel [items]="store.hosts()">
+                <app-carousel [items]="store.hosts()" itemClass="w-60 sm:w-64">
                   <ng-template #item let-host>
                     <app-host-card [host]="host" (selected)="onHostSelect($event)" />
                   </ng-template>
@@ -133,7 +112,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 </a>
               </div>
               <div class="px-2">
-                <app-carousel [items]="store.locations()">
+                <app-carousel [items]="store.locations()" itemClass="w-60 sm:w-64">
                   <ng-template #item let-location>
                     <app-location-card [location]="location" (selected)="onLocationSelect($event)" />
                   </ng-template>
@@ -144,7 +123,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
         }
 
         <div class="relative h-12 sm:h-16" aria-hidden="true">
-          <app-mountain-divider class="absolute inset-x-0 bottom-0 h-full opacity-70" />
+          <app-mountain-divider class="absolute inset-x-0 bottom-0 h-full opacity-50" />
         </div>
 
         @if (store.featuredLoading()) {
@@ -177,7 +156,8 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 <app-event-shop-card
                   [event]="event"
                   [featured]="true"
-                  (selected)="onEventSelect($event)"
+                  [queryParams]="shopQueryParams()"
+                  appRevealOnScroll
                 />
               }
             </div>
@@ -236,12 +216,6 @@ export class ShopHome implements OnInit {
         'No se han podido cargar las experiencias destacadas. Inténtalo de nuevo.'
       );
     }
-  }
-
-  protected onEventSelect(event: ShopEvent): void {
-    void this.router.navigate(['/shop/experiences', event.slug], {
-      queryParams: this.shopQueryParams()
-    });
   }
 
   protected onCategorySelect(category: EventCategory): void {

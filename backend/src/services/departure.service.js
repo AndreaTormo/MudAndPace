@@ -1,6 +1,9 @@
 const mongoose = require('mongoose');
 const repository = require('../repositories/departure.repository');
 const eventRepository = require('../repositories/event.repository');
+const ticketRepository = require('../repositories/ticket.repository');
+const orderItemRepository = require('../repositories/order.item.repository');
+const cartItemRepository = require('../repositories/cartItem.repository');
 const commentService = require('./comment.service');
 const ratingService = require('./rating.service');
 const { AppError, normalizeAppError } = require('../utils/appError');
@@ -41,7 +44,12 @@ function validateId(id, message = 'ID de salida inválido') {
 }
 
 function computeStock(departure) {
-  return Math.max(0, Number(departure.capacity) - Number(departure.bookedParticipants ?? 0));
+  return Math.max(
+    0,
+    Number(departure.capacity) -
+      Number(departure.bookedParticipants ?? 0) -
+      Number(departure.reservedParticipants ?? 0)
+  );
 }
 
 function serializeDeparture(departure, rating = null) {
@@ -63,6 +71,7 @@ function validateBusinessRules(payload, current = {}) {
   const capacity = payload.capacity ?? current.capacity;
   const price = payload.price ?? current.price;
   const booked = payload.bookedParticipants ?? current.bookedParticipants ?? 0;
+  const reserved = payload.reservedParticipants ?? current.reservedParticipants ?? 0;
 
   if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
     details.push({ path: 'startDatetime', message: 'startDatetime debe ser una fecha válida' });
@@ -85,10 +94,21 @@ function validateBusinessRules(payload, current = {}) {
       message: 'bookedParticipants debe ser un entero mayor o igual que 0'
     });
   }
-  if (typeof booked === 'number' && typeof capacity === 'number' && booked > capacity) {
+  if (typeof reserved !== 'number' || !Number.isInteger(reserved) || reserved < 0) {
+    details.push({
+      path: 'reservedParticipants',
+      message: 'reservedParticipants debe ser un entero mayor o igual que 0'
+    });
+  }
+  if (
+    typeof booked === 'number' &&
+    typeof reserved === 'number' &&
+    typeof capacity === 'number' &&
+    booked + reserved > capacity
+  ) {
     details.push({
       path: 'bookedParticipants',
-      message: 'bookedParticipants no puede superar capacity'
+      message: 'La suma de plazas confirmadas y reservadas no puede superar capacity'
     });
   }
 
@@ -161,7 +181,7 @@ class DepartureService {
     }
   }
 
-  async assertAvailable(rawId, quantity = 1) {
+  async assertAvailable(rawId, quantity = 1, session) {
     try {
       const id = validateId(rawId);
 
@@ -171,7 +191,7 @@ class DepartureService {
         ]);
       }
 
-      const departure = await repository.findById(id);
+      const departure = await repository.findById(id, session);
       if (!departure) {
         throw new AppError('Salida no encontrada', 404, 'DEPARTURE_NOT_FOUND');
       }
@@ -179,9 +199,9 @@ class DepartureService {
       const event = departure.event;
       const unavailable =
         !departure.isActive ||
-        ['cancelled', 'completed'].includes(departure.status) ||
-        new Date(departure.endDatetime).getTime() <= Date.now() ||
-        Boolean(event && (event.status !== 'published' || !event.isActive));
+        departure.status !== 'scheduled' ||
+        new Date(departure.startDatetime).getTime() <= Date.now() ||
+        Boolean(event && (event.status !== 'published' || !event.isActive || event.deleted_at));
 
       if (unavailable) {
         throw new AppError('La salida no está disponible', 409, 'DEPARTURE_NOT_AVAILABLE');
@@ -192,7 +212,7 @@ class DepartureService {
         throw new AppError('No hay suficientes plazas disponibles', 409, 'INSUFFICIENT_STOCK');
       }
 
-      return { price: departure.price, stock };
+      return { price: departure.price, stock, departure };
     } catch (error) {
       throw normalizeAppError(error);
     }
@@ -262,6 +282,7 @@ class DepartureService {
         slug,
         status,
         bookedParticipants,
+        lastBibNumber: bookedParticipants,
         isActive: payload.isActive ?? true
       });
 
@@ -293,6 +314,13 @@ class DepartureService {
 
       const data = { ...payload };
 
+      if (
+        data.bookedParticipants !== undefined &&
+        Number(data.bookedParticipants) > Number(current.lastBibNumber ?? 0)
+      ) {
+        data.lastBibNumber = Number(data.bookedParticipants);
+      }
+
       if (eventChanged || startChanged) {
         const event = await findEventOrThrow(effectiveEventId);
         data.slug = await buildUniqueSlug(
@@ -318,6 +346,13 @@ class DepartureService {
     try {
       validateId(id);
       const payload = validateService(activationSchema, rawPayload);
+      if (payload.isActive === false && (await ticketRepository.existsActiveByDepartureId(id))) {
+        throw new AppError(
+          'No se puede desactivar la salida porque tiene reservas activas o pendientes de pago',
+          409,
+          'DEPARTURE_HAS_ACTIVE_BOOKINGS'
+        );
+      }
       const updated = await repository.setActivation(id, payload.isActive);
       if (!updated) {
         throw new AppError('Salida no encontrada', 404, 'DEPARTURE_NOT_FOUND');
@@ -339,10 +374,19 @@ class DepartureService {
         throw new AppError('La salida ya está eliminada', 409, 'DEPARTURE_ALREADY_DELETED');
       }
 
+      if (await ticketRepository.existsActiveByDepartureId(id)) {
+        throw new AppError(
+          'No se puede eliminar la salida porque tiene reservas activas o pendientes de pago',
+          409,
+          'DEPARTURE_HAS_ACTIVE_BOOKINGS'
+        );
+      }
+
       const deleted = await repository.softDeleteById(id);
       if (!deleted) {
         throw new AppError('Salida no encontrada', 404, 'DEPARTURE_NOT_FOUND');
       }
+      await cartItemRepository.deleteByDepartureId(id);
       return serializeDeparture(deleted);
     } catch (error) {
       throw normalizeAppError(error);
@@ -379,6 +423,18 @@ class DepartureService {
       }
       if (!current.deleted_at) {
         throw new AppError('La salida no está eliminada', 409, 'DEPARTURE_NOT_DELETED');
+      }
+
+      const [hasTickets, hasOrderItems] = await Promise.all([
+        ticketRepository.existsAnyByDepartureId(id),
+        orderItemRepository.existsByDepartureId(id)
+      ]);
+      if (hasTickets || hasOrderItems) {
+        throw new AppError(
+          'No se puede eliminar definitivamente la salida porque tiene reservas o pedidos asociados',
+          409,
+          'DEPARTURE_HAS_BOOKINGS'
+        );
       }
 
       await repository.hardDeleteById(id);

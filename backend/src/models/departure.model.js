@@ -16,6 +16,8 @@ const departureSchema = new mongoose.Schema(
     capacity: { type: Number, required: true, min: 1 },
     price: { type: Number, required: true, min: 0 },
     bookedParticipants: { type: Number, default: 0, min: 0 },
+    reservedParticipants: { type: Number, default: 0, min: 0 },
+    lastBibNumber: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: DEPARTURE_STATUSES,

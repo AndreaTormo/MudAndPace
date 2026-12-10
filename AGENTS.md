@@ -12,8 +12,14 @@ frontend/          App Angular 18 (TypeScript, standalone) — puerto 4200
 ## Comandos
 
 ```bash
-# Raíz: levanta gateway + API + IA + frontend
-npm start                        # concurrently (requiere npm install en las cuatro carpetas)
+# Raíz: MongoDB local y servicios
+npm run mongo:local:start        # arranca MongoDB local en .mongo/ (sin admin)
+npm run mongo:local:stop         # detiene el MongoDB local
+npm run mongo:local:init         # inicia rs0 si la base local aún no es replica set
+npm run mongo:status             # comprueba rs0 PRIMARY (local o Docker)
+npm run mongo:up                 # opcional: alternativa Docker (mongo:8 + rs0)
+npm run mongo:down               # opcional: apaga MongoDB de Docker
+npm start                        # arranca MongoDB si falta + gateway/API/IA/frontend
 
 # Gateway  (http://localhost:4000, health agregado en /health)
 npm install                      # en api_gateway/
@@ -25,7 +31,6 @@ npm install                      # en backend/
 npm run dev                      # nodemon
 npm start                        # node src/app.js
 npm run seed                     # node src/seed.js (datos de ejemplo + usuarios demo)
-docker compose up -d             # mongo:8 en 27017, volumen mongodb_data
 
 # IA  (http://localhost:3001, health en /health)
 npm install                      # en backend_agent_ia/
@@ -46,6 +51,8 @@ La IA también genera el resumen de comentarios y el análisis de sentimiento. L
 
 ## Base de datos y seed
 
+`npm start` arranca MongoDB local automáticamente si el puerto 27017 no responde: `scripts/ensure-mongo.js` levanta un `mongod` con replica set `rs0` sobre `.mongo/data` (ignorado por git) sin necesidad de admin. La primera vez copia la base del servicio Windows de MongoDB si existe, para conservar usuarios y contenido. `npm run mongo:local:stop` detiene ese `mongod`. Docker sigue disponible como alternativa opcional con `npm run mongo:up` / `npm run mongo:down`; no ejecutes ambas opciones a la vez porque comparten el puerto 27017.
+
 El seed vive en `backend/src/config/database.js` (`seedDatabase()`) y se ejecuta con `npm run seed`.
 
 ```bash
@@ -60,7 +67,7 @@ npm run seed
 - `UTMB Mont-Blanc 2026` es un duplicado finalizado de `UTMB Mont-Blanc 2027`: mismas modalidades (`OCC`, `CCC`, `UTMB`) y mismas fotos de Chamonix, con fechas en agosto de 2026. Sus 3 salidas ya han terminado, así que permite publicar comentarios.
 - El seed inserta 15 comentarios y 10 valoraciones en las 3 salidas de `UTMB Mont-Blanc 2026`, con autores demo (`user@mudandpace.com`, `admin@mudandpace.com`, `admin2@mudandpace.com`). Los comentarios tienen `status: 'visible'`; una valoración está borrada lógicamente para probar `includeDeleted`.
 - Los eventos requieren `sku` único; ya está incluido en el seed. Si se añade un evento al seed sin `sku`, Mongoose falla con `Event validation failed: sku: Path \`sku\` is required.`
-- Un volumen Docker nuevo queda vacío hasta ejecutar `npm run seed`.
+- Una base de datos nueva (instalación local o volumen Docker) queda vacía hasta ejecutar `npm run seed`.
 - Si el frontend muestra menos eventos de los esperados, comprueba `db.events.countDocuments({})` en MongoDB.
 
 ## Arquitectura de la API
@@ -161,6 +168,22 @@ Endpoints de comentarios (requieren autenticación):
 - El frontend monta `app-comment-section` en el detalle de tienda junto a la salida seleccionada; `canComment` se calcula comparando `endDatetime` con `Date.now()`.
 - `GET /api/v1/comments` lista visibles, reportados y ocultos (nunca borrados) con paginación `page`/`pageSize` y filtro opcional `status`. Añade `event`, `departureSlug` y `variant`; la modalidad se deriva del slug de la salida (`<event.slug>-<slugify(variant)>-<fecha>`) o, si no, del precio cuando solo coincide una modalidad.
 - `/admin/comments` muestra filtros Todos/Visibles/Reportados/Ocultos/Papelera, permite alternar `status` con `PATCH /comments/:id/status`, eliminar con `DELETE /comments/:id` y restaurar con `PATCH /comments/:id/restore`.
+
+Endpoints de pago (requieren autenticación de `USER`):
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| POST | `/api/v1/payments_stripe/:orderId/intent` | `USER` propietario |
+| POST | `/api/v1/payments_stripe/:orderId/confirm` | `USER` propietario |
+| POST | `/api/v1/payments_stripe/webhook/stripe` | Stripe (firma) |
+| POST | `/api/v1/payments_paypal/:orderId/pay` | `USER` propietario (simulado) |
+| POST | `/api/v1/payments_google/:orderId/pay` | `USER` propietario (simulado) |
+
+- Un único `Payment` canónico por pedido (colección `payments`) con `method`/`provider` (`stripe`, `paypal`, `google_pay`, `simulated`). El detalle por proveedor vive en colecciones separadas (`payment_stripe`, `payment_paypal`, `payment_google`), un documento por `paymentId`.
+- Stripe: el webhook exige `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` (si faltan responde `503 STRIPE_WEBHOOK_NOT_CONFIGURED`), verifica la firma con `constructEvent` y valida importe/moneda/`orderId`/`paymentId` (`409 STRIPE_PAYMENT_MISMATCH`). No existe endpoint genérico de confirmación por `paymentId`.
+- PayPal y Google Pay son simulados: solo responden si `ENABLE_SIMULATED_PAYMENTS=true` y `NODE_ENV !== 'production'` (si no, `404 SIMULATED_PAYMENTS_DISABLED`). Generan un id externo `sim_<provider>_<uuid>`, marcan el pago canónico como `paid` y escriben el detalle con `status: completed`.
+- `POST /api/v1/checkout` solo acepta `method: 'stripe'`; cualquier otro método devuelve `400 PAYMENT_METHOD_NOT_SUPPORTED`.
+- El frontend muestra el selector Tarjeta/PayPal/Google Pay en el aviso de pago pendiente de la cesta; PayPal y Google Pay solo aparecen si `environment.simulatedPaymentsEnabled` (activo en desarrollo, desactivado en producción).
 
 Referencias (`/api/v1/references/categories`, `/locations`, `/hosts`) requieren autenticación. Aceptan `search`, `slug`, `status`, `isActive` e `is_active`; ubicaciones además `city` y `country`. Los listados de usuarios y perfiles aceptan `search`, `role`, `status`, `isActive` e `is_active`.
 

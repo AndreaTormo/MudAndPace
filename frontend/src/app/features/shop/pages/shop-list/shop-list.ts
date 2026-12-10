@@ -3,7 +3,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, distinctUntilChanged, firstValueFrom, map, of, switchMap, takeUntil, tap } from 'rxjs';
 import {
   DEFAULT_SHOP_FILTERS,
-  ShopEvent,
   ShopFilters,
   ShopPagination
 } from '../../../../core/models/shop.model';
@@ -16,6 +15,7 @@ import { FilterBar } from '../../../../shared/components/filter-bar/filter-bar';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { SearchBar } from '../../../../shared/components/search-bar/search-bar';
 import { EventShopCard } from '../../components/event-shop-card/event-shop-card';
+import { RevealOnScroll } from '../../../../shared/directives/reveal-on-scroll.directive';
 import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.util';
 
 function filtersKey(filters: ShopFilters): string {
@@ -36,6 +36,7 @@ function emptyPagination(limit: number): ShopPagination {
     FilterBar,
     Pagination,
     EventShopCard,
+    RevealOnScroll,
     SkeletonLoader,
     EmptyState,
     ErrorState
@@ -116,7 +117,11 @@ function emptyPagination(limit: number): ShopPagination {
       } @else {
         <div class="shop-catalogue-grid grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (event of store.events(); track event._id) {
-            <app-event-shop-card [event]="event" (selected)="onEventSelect($event)" />
+            <app-event-shop-card
+              [event]="event"
+              [queryParams]="shopQueryParams()"
+              appRevealOnScroll
+            />
           }
         </div>
 
@@ -220,12 +225,6 @@ export class ShopList implements OnInit, OnDestroy {
 
   protected onPageChange(page: number): void {
     this.navigate({ page });
-  }
-
-  protected onEventSelect(event: ShopEvent): void {
-    void this.router.navigate(['/shop/experiences', event.slug], {
-      queryParams: this.shopQueryParams()
-    });
   }
 
   private navigate(patch: Partial<ShopFilters>): void {

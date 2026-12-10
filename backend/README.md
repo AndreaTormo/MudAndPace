@@ -82,7 +82,7 @@ src/
 ## Requisitos
 
 - Node.js 18+
-- MongoDB 6+ o Docker
+- MongoDB 6+ (replica set `rs0`, requerido por las transacciones del carrito) o Docker
 
 ## Instalación
 
@@ -105,18 +105,30 @@ APP_URL=http://localhost:4200
 
 `JWT_SECRET` es obligatorio: la API no arranca sin él.
 
-### Con MongoDB local
+### Con MongoDB local (por defecto)
+
+Desde la raíz del repo, `npm start` ya arranca MongoDB si falta. Para gestionarlo por separado:
+
+```bash
+npm run mongo:local:start
+npm run mongo:local:stop
+npm run mongo:status
+```
+
+El `mongod` usa `.mongo/data` y replica set `rs0`, sin permisos de administrador.
 
 ```bash
 npm run dev
 ```
 
-### Con Docker
+### Con Docker (opcional)
 
 ```bash
 docker compose up -d
 npm run dev
 ```
+
+No arranques Docker y el servicio local a la vez: ambos ocupan el puerto 27017.
 
 ### Cargar datos de ejemplo
 

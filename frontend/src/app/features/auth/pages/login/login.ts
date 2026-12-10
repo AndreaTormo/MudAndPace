@@ -12,46 +12,36 @@ import { isHttpError } from '../../../../shared/utils/error.util';
   imports: [ReactiveFormsModule, RouterLink],
   template: `
     <div class="auth-form">
-      <h1 class="auth-title">Bienvenido de nuevo</h1>
-      <p class="auth-subtitle">Continúa tu camino y descubre nuevos desafíos.</p>
-
-      <form class="auth-fields" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <form class="auth-fields" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="auth-field">
-          <label class="auth-label" for="email">Email</label>
+          <label class="auth-label" for="login-email">Email</label>
           <div class="auth-input-wrap">
-            <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M3.5 7l8.5 6 8.5-6" />
-            </svg>
             <input
-              id="email"
+              id="login-email"
               type="email"
               class="auth-input"
               formControlName="email"
               autocomplete="email"
               placeholder="tu@email.com"
+              [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
             />
           </div>
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p class="auth-error">Introduce un email válido.</p>
+            <p class="auth-error" role="alert">Introduce un email válido.</p>
           }
         </div>
 
         <div class="auth-field">
-          <label class="auth-label" for="password">Contraseña</label>
+          <label class="auth-label" for="login-password">Contraseña</label>
           <div class="auth-input-wrap">
-            <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="10" width="16" height="11" rx="2" />
-              <path d="M8 10V7a4 4 0 018 0v3" />
-              <path d="M12 15v2" />
-            </svg>
             <input
-              id="password"
+              id="login-password"
               [type]="showPassword() ? 'text' : 'password'"
               class="auth-input"
               formControlName="password"
               autocomplete="current-password"
               placeholder="Tu contraseña"
+              [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
             />
             <button
               type="button"
@@ -74,7 +64,7 @@ import { isHttpError } from '../../../../shared/utils/error.util';
             </button>
           </div>
           @if (form.controls.password.touched && form.controls.password.invalid) {
-            <p class="auth-error">Introduce tu contraseña.</p>
+            <p class="auth-error" role="alert">Introduce tu contraseña.</p>
           }
         </div>
 
@@ -90,13 +80,16 @@ import { isHttpError } from '../../../../shared/utils/error.util';
           <p class="auth-error-banner" role="alert">{{ message }}</p>
         }
 
-        <button type="submit" class="button-sage auth-submit" [disabled]="submitting()">
-          {{ submitting() ? 'Entrando...' : 'Entrar →' }}
+        <button type="submit" class="auth-submit" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+          <span>{{ submitting() ? 'Entrando...' : 'Entrar' }}</span>
+          <svg class="auth-submit-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </button>
       </form>
 
       <p class="auth-footer">
-        ¿No tienes cuenta?
+        ¿Aún no tienes cuenta?
         <a routerLink="/auth/register" class="auth-link">Regístrate</a>
       </p>
     </div>

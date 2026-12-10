@@ -3,6 +3,9 @@ const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/user.repository');
 const accessTokenRepository = require('../repositories/access.token.repository');
 const refreshTokenRepository = require('../repositories/refresh.token.repository');
+const cartRepository = require('../repositories/cart.repository');
+const cartItemRepository = require('../repositories/cartItem.repository');
+const checkoutService = require('./checkout.service');
 const profileService = require('./profile.service');
 const { AppError, normalizeAppError } = require('../utils/appError');
 const { toPublicUser } = require('../utils/publicUser');
@@ -197,6 +200,11 @@ class UserService {
       await profileService.softDeleteByUserId(id);
       await accessTokenRepository.deleteAllByUserId(id);
       await refreshTokenRepository.deleteAllByUserId(id);
+      const cart = await cartRepository.getOrCreateByUserId(id);
+      if (cart) {
+        await cartItemRepository.clearByCart(cart._id);
+      }
+      await checkoutService.cancelPendingOrdersByUser(id);
 
       return { alreadyDeleted: false };
     } catch (error) {

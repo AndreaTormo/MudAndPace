@@ -39,14 +39,15 @@ import {
           <span>Categoría</span>
           <select
             class="shop-filter-select"
-            [value]="filters().categorySlug ?? ''"
             (change)="onCategoryChange($event)"
             aria-label="Filtrar por categoría"
             [disabled]="disabled()"
           >
-            <option value="">Todas las categorías</option>
+            <option value="" [selected]="!filters().categorySlug">Todas las categorías</option>
             @for (category of categories(); track category._id) {
-              <option [value]="category.slug">{{ category.name }}</option>
+              <option [value]="category.slug" [selected]="filters().categorySlug === category.slug">
+                {{ category.name }}
+              </option>
             }
           </select>
         </label>
@@ -55,14 +56,15 @@ import {
           <span>Organizador</span>
           <select
             class="shop-filter-select"
-            [value]="filters().hostSlug ?? ''"
             (change)="onHostChange($event)"
             aria-label="Filtrar por organizador"
             [disabled]="disabled()"
           >
-            <option value="">Todos los organizadores</option>
+            <option value="" [selected]="!filters().hostSlug">Todos los organizadores</option>
             @for (host of hosts(); track host._id) {
-              <option [value]="host.slug">{{ host.name }}</option>
+              <option [value]="host.slug" [selected]="filters().hostSlug === host.slug">
+                {{ host.name }}
+              </option>
             }
           </select>
         </label>
@@ -71,14 +73,16 @@ import {
           <span>Destino</span>
           <select
             class="shop-filter-select"
-            [value]="filters().locationSlug ?? ''"
             (change)="onLocationChange($event)"
             aria-label="Filtrar por ubicación"
             [disabled]="disabled()"
           >
-            <option value="">Todas las ubicaciones</option>
+            <option value="" [selected]="!filters().locationSlug">Todas las ubicaciones</option>
             @for (location of locations(); track location._id) {
-              <option [value]="location.slug">
+              <option
+                [value]="location.slug"
+                [selected]="filters().locationSlug === location.slug"
+              >
                 {{ location.city ? location.city + ' · ' + location.name : location.name }}
               </option>
             }
