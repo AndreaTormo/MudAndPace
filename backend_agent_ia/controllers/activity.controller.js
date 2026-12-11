@@ -16,7 +16,7 @@ class ActivityController {
 
   async create(req, res, next) {
     try {
-      const data = await activityService.createActivity(req.body);
+      const data = await activityService.createActivity(req.body, req.user.id);
       return res.status(201).json({
         success: true,
         message: 'Actividad creada correctamente',
@@ -29,7 +29,7 @@ class ActivityController {
 
   async list(req, res, next) {
     try {
-      const data = await activityService.listActivities(req.query);
+      const data = await activityService.listActivities(req.query, req.user.id);
       return res.status(200).json({
         success: true,
         message: 'Actividades obtenidas correctamente',
@@ -42,7 +42,7 @@ class ActivityController {
 
   async getStats(req, res, next) {
     try {
-      const data = await activityService.getStats(req.query);
+      const data = await activityService.getStats(req.query, req.user.id);
       return res.status(200).json({
         success: true,
         message: 'Totales obtenidos correctamente',
@@ -55,7 +55,7 @@ class ActivityController {
 
   async get(req, res, next) {
     try {
-      const data = await activityService.getActivity(req.params.id, req.query.userId);
+      const data = await activityService.getActivity(req.params.id, req.user.id);
       return res.status(200).json({
         success: true,
         message: 'Actividad obtenida correctamente',
@@ -68,7 +68,7 @@ class ActivityController {
 
   async update(req, res, next) {
     try {
-      const data = await activityService.updateActivity(req.params.id, req.body.userId, req.body);
+      const data = await activityService.updateActivity(req.params.id, req.user.id, req.body);
       return res.status(200).json({
         success: true,
         message: 'Actividad actualizada correctamente',
@@ -81,7 +81,7 @@ class ActivityController {
 
   async remove(req, res, next) {
     try {
-      await activityService.deleteActivity(req.params.id, req.query.userId);
+      await activityService.deleteActivity(req.params.id, req.user.id);
       return res.status(204).end();
     } catch (error) {
       return next(error);

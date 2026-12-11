@@ -300,7 +300,7 @@ La configuración se encuentra en:
 - `src/environments/environment.ts`
 - `src/environments/environment.development.ts`
 
-La URL base de la API se define mediante `API_URL` y la del asistente mediante `AI_API_URL` (ambas apuntan al gateway), y el tiempo máximo de espera de las peticiones mediante `requestTimeout`. El gateway lee sus targets de `api_gateway/.env` (`API_TARGET`, `AI_TARGET`, `CORS_ORIGIN`, `PORT`).
+La URL base de la API se define mediante `API_URL` y la del asistente mediante `AI_API_URL` (ambas apuntan al gateway), y el tiempo máximo de espera de las peticiones mediante `requestTimeout`. El gateway lee sus targets de `api_gateway/.env` (`API_TARGET`, `AI_TARGET`, `CORS_ORIGIN`, `PORT`). Los upstreams HTTPS se validan siempre con una CA pública; no hay opción para desactivar la validación TLS.
 
 ## 📦 Scripts disponibles
 
@@ -310,6 +310,7 @@ La URL base de la API se define mediante `API_URL` y la del asistente mediante `
 |---|---|
 | `npm run dev` | Inicia el gateway en modo desarrollo |
 | `npm start` | Inicia el gateway con Node |
+| `npm test` | Ejecuta las pruebas del gateway con `node --test` |
 
 ### Frontend
 

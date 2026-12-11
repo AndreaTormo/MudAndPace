@@ -2,6 +2,7 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 
 const controller = require('../controllers/activity.controller');
+const authenticate = require('../middlewares/authenticate.middleware');
 const validate = require('../middlewares/validate.middleware');
 const {
   estimateQuerySchema,
@@ -31,6 +32,7 @@ const activityLimiter = rateLimit({
 });
 
 router.use(activityLimiter);
+router.use(authenticate);
 
 router.get('/estimate', validate(estimateQuerySchema, 'query'), controller.estimate);
 router.get('/stats', validate(statsQuerySchema, 'query'), controller.getStats);

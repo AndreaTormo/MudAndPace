@@ -128,7 +128,7 @@ docker compose up -d
 npm run dev
 ```
 
-No arranques Docker y el servicio local a la vez: ambos ocupan el puerto 27017.
+No arranques Docker y el servicio local a la vez: ambos ocupan el puerto 27017. El compose publica MongoDB solo en `127.0.0.1`, así que no queda expuesto a la red local. Para acceso remoto usa un túnel SSH, no cambies esta configuración local.
 
 ### Cargar datos de ejemplo
 

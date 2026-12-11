@@ -188,10 +188,10 @@ function readTimeAndCalories(body) {
   return out;
 }
 
-async function createActivity(body = {}) {
+async function createActivity(body = {}, ownerId) {
   ensureDatabase();
 
-  const userId = requireString(body.userId, 'userId', 64);
+  const userId = requireString(ownerId, 'userId', 64);
   const title = requireString(body.title, 'title', 120);
   const date = parseDate(body.date, 'date');
   const status = body.status === undefined ? 'completed' : parseStatus(body.status);
@@ -247,10 +247,10 @@ function dateRange({ from, to }) {
   return range;
 }
 
-async function listActivities(query = {}) {
+async function listActivities(query = {}, ownerId) {
   ensureDatabase();
 
-  const filter = { userId: requireString(query.userId, 'userId', 64) };
+  const filter = { userId: requireString(ownerId, 'userId', 64) };
   if (query.eventId !== undefined) {
     filter.eventId = requireString(query.eventId, 'eventId', 64);
   }
@@ -333,10 +333,10 @@ async function deleteActivity(id, userId) {
   }
 }
 
-async function getStats(query = {}) {
+async function getStats(query = {}, ownerId) {
   ensureDatabase();
 
-  const filter = { userId: requireString(query.userId, 'userId', 64), status: 'completed' };
+  const filter = { userId: requireString(ownerId, 'userId', 64), status: 'completed' };
   if (query.eventId !== undefined) {
     filter.eventId = requireString(query.eventId, 'eventId', 64);
   }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output } from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -27,6 +27,8 @@ type VariantFormGroup = FormGroup<{
   elevationGain: FormControl<number | null>;
   price: FormControl<number | null>;
 }>;
+
+type UnavailableOption<T> = T & { unavailable?: boolean };
 
 @Component({
   selector: 'app-event-form',
@@ -110,12 +112,19 @@ type VariantFormGroup = FormGroup<{
               [attr.aria-describedby]="errorFor('categoryId') ? 'categoryId-error' : null"
             >
               <option value="">Selecciona…</option>
-              @for (option of categories(); track option._id) {
-                <option [value]="option._id">{{ option.name }}</option>
+              @for (option of categoryOptions(); track option._id) {
+                <option [value]="option._id" [disabled]="option.unavailable === true">
+                  {{ option.name }}{{ option.unavailable ? ' (no disponible)' : '' }}
+                </option>
               }
             </select>
             @if (errorFor('categoryId'); as message) {
               <p id="categoryId-error" class="form-error" role="alert">{{ message }}</p>
+            }
+            @if (categoryUnavailable()) {
+              <p class="mt-1 text-xs text-amber-600" role="status">
+                La categoría actual ya no está activa. Puedes conservarla, pero no asignarla a nuevos eventos.
+              </p>
             }
           </div>
 
@@ -129,12 +138,19 @@ type VariantFormGroup = FormGroup<{
               [attr.aria-describedby]="errorFor('locationId') ? 'locationId-error' : null"
             >
               <option value="">Selecciona…</option>
-              @for (option of locations(); track option._id) {
-                <option [value]="option._id">{{ option.name }}</option>
+              @for (option of locationOptions(); track option._id) {
+                <option [value]="option._id" [disabled]="option.unavailable === true">
+                  {{ option.name }}{{ option.unavailable ? ' (no disponible)' : '' }}
+                </option>
               }
             </select>
             @if (errorFor('locationId'); as message) {
               <p id="locationId-error" class="form-error" role="alert">{{ message }}</p>
+            }
+            @if (locationUnavailable()) {
+              <p class="mt-1 text-xs text-amber-600" role="status">
+                La ubicación actual ya no está disponible para nuevos eventos (sus eventos están inactivos o eliminados). Puedes conservarla en este evento.
+              </p>
             }
           </div>
         </div>
@@ -417,6 +433,28 @@ export class EventForm {
 
   protected readonly minVariants = MIN_EVENT_VARIANTS;
 
+  protected readonly locationOptions = computed(() => this.withUnavailable(
+    this.locations(),
+    this.event()?.locationId,
+    this.event()?.location
+  ));
+
+  protected readonly categoryOptions = computed(() => this.withUnavailable(
+    this.categories(),
+    this.event()?.categoryId,
+    this.event()?.category
+  ));
+
+  protected readonly locationUnavailable = computed(() => this.isUnavailable(
+    this.locationOptions(),
+    this.event()?.locationId
+  ));
+
+  protected readonly categoryUnavailable = computed(() => this.isUnavailable(
+    this.categoryOptions(),
+    this.event()?.categoryId
+  ));
+
   protected readonly variants: FormArray<VariantFormGroup> = this.fb.array<VariantFormGroup>(
     [],
     [Validators.minLength(MIN_EVENT_VARIANTS)]
@@ -521,6 +559,32 @@ export class EventForm {
       return null;
     }
     return this.messageForErrors(control.errors);
+  }
+
+  private withUnavailable<T extends { _id: string; name: string }>(
+    options: T[],
+    currentId?: string,
+    current?: T | null
+  ): UnavailableOption<T>[] {
+    if (!currentId || options.some((option) => option._id === currentId)) {
+      return options;
+    }
+    if (current) {
+      return [...options, { ...current, unavailable: true }];
+    }
+    return [
+      ...options,
+      { _id: currentId, name: 'No disponible', unavailable: true } as unknown as UnavailableOption<T>
+    ];
+  }
+
+  private isUnavailable<T extends { _id: string }>(
+    options: UnavailableOption<T>[],
+    currentId?: string
+  ): boolean {
+    return Boolean(currentId) && options.some(
+      (option) => option._id === currentId && option.unavailable === true
+    );
   }
 
   private createVariantGroup(variant?: EventVariant): VariantFormGroup {

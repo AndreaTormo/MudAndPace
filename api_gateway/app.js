@@ -50,13 +50,13 @@ app.get('/health', async (req, res) => {
   });
 });
 
-function proxyTo(target, pathFilter) {
-  return createProxyMiddleware({
+function buildProxyOptions(target, pathFilter) {
+  return {
     target,
     pathFilter,
     changeOrigin: true,
     xfwd: true,
-    secure: false,
+    secure: true,
     proxyTimeout: 120000,
     on: {
       proxyRes: (proxyRes) => {
@@ -77,7 +77,11 @@ function proxyTo(target, pathFilter) {
         });
       }
     }
-  });
+  };
+}
+
+function proxyTo(target, pathFilter) {
+  return createProxyMiddleware(buildProxyOptions(target, pathFilter));
 }
 
 app.use(proxyTo(aiTarget, '/api/v1/agent'));
@@ -89,4 +93,9 @@ app.use((req, res) => {
 });
 
 const port = Number(process.env.PORT) || 4000;
-app.listen(port, () => console.log(`API Gateway escuchando en http://localhost:${port}`));
+
+if (require.main === module) {
+  app.listen(port, () => console.log(`API Gateway escuchando en http://localhost:${port}`));
+}
+
+module.exports = { app, buildProxyOptions, checkService };
