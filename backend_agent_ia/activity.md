@@ -6,7 +6,7 @@ Escucha en el mismo servidor que el agente (`http://localhost:3001`) y usa Mongo
 
 ## Endpoints
 
-Prefijo: `/api/v1/agent/activities` (público, rate limit 60 peticiones/15 min por IP).
+Prefijo: `/api/v1/agent/activities` (requiere sesión autenticada, rate limit 60 peticiones/15 min por IP).
 
 | Método | Ruta | Para qué |
 |--------|------|----------|
@@ -18,7 +18,7 @@ Prefijo: `/api/v1/agent/activities` (público, rate limit 60 peticiones/15 min p
 | PATCH | `/:id` | Modificar |
 | DELETE | `/:id` | Borrar (204) |
 
-El `userId` identifica al usuario: va en la query (GET/DELETE) o en el body (POST/PATCH). Todas las consultas filtran por `userId`.
+Todas las rutas requieren una sesión válida: cookie `user_access_token` (USER), `mp_access_token` (ADMIN) o `Authorization: Bearer <token>`. El propietario se obtiene del token y todas las consultas filtran por él. El `userId` de la query o del body se acepta por compatibilidad, pero se ignora.
 
 ## Estimar
 
@@ -37,7 +37,7 @@ El `userId` identifica al usuario: va en la query (GET/DELETE) o en el body (POS
 
 | Campo | Obligatorio | Descripción |
 |-------|-------------|-------------|
-| `userId` | sí | Identificador del usuario |
+| `userId` | no | Deprecado: se ignora; el propietario sale del token |
 | `title` | sí | Hasta 120 caracteres |
 | `date` | sí | `YYYY-MM-DD` o ISO 8601 |
 | `distanceKm` | sí | Km |
@@ -53,7 +53,7 @@ El `userId` identifica al usuario: va en la query (GET/DELETE) o en el body (POS
 
 `GET /api/v1/agent/activities?userId=u1&eventId=ev1&status=completed&from=2026-11-01&to=2026-11-30&page=1&limit=20`
 
-Solo `userId` es obligatorio. Filtros opcionales: `eventId`, `status`, `from`, `to` (`YYYY-MM-DD` incluye el día entero), `page` (1) y `limit` (20, máx. 100). Ordena de más reciente a más antigua.
+La sesión es obligatoria; `userId` se ignora. Filtros opcionales: `eventId`, `status`, `from`, `to` (`YYYY-MM-DD` incluye el día entero), `page` (1) y `limit` (20, máx. 100). Ordena de más reciente a más antigua.
 
 ```json
 {
@@ -86,7 +86,7 @@ Solo `userId` es obligatorio. Filtros opcionales: `eventId`, `status`, `from`, `
 
 ## Modificar
 
-`PATCH /api/v1/agent/activities/:id` con `userId` y los campos a cambiar. Si el tiempo o las calorías eran estimados y cambias `distanceKm`, `elevationGainM`, `paceMinPerKm` o `weightKg`, se recalculan; si el usuario los puso a mano, no se tocan.
+`PATCH /api/v1/agent/activities/:id` con los campos a cambiar. El propietario sale del token. Si el tiempo o las calorías eran estimados y cambias `distanceKm`, `elevationGainM`, `paceMinPerKm` o `weightKg`, se recalculan; si el usuario los puso a mano, no se tocan.
 
 ## Estimación
 
@@ -100,8 +100,10 @@ Los valores por defecto están en `DEFAULTS` al principio de `services/activity.
 
 | Código | `error.code` | Motivo |
 |--------|--------------|--------|
-| 400 | `VALIDATION_ERROR` | Parámetros inválidos, `userId` ausente o PATCH vacío |
+| 400 | `VALIDATION_ERROR` | Parámetros inválidos o PATCH vacío |
 | 400 | `INVALID_ID` | Id mal formado |
+| 401 | `AUTHENTICATION_REQUIRED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` | Sesión ausente o token no válido |
+| 403 | `FORBIDDEN` | Usuario inactivo, bloqueado o con rol no permitido |
 | 404 | `ACTIVITY_NOT_FOUND` | La actividad no existe o es de otro usuario |
 | 429 | `TOO_MANY_REQUESTS` | Límite de peticiones superado |
 | 503 | `DATABASE_UNAVAILABLE` | MongoDB no está disponible |

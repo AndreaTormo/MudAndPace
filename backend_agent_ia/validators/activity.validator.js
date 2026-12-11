@@ -78,7 +78,7 @@ const estimateQuerySchema = z
 
 const createActivitySchema = z
   .object({
-    userId: userIdSchema,
+    userId: userIdSchema.optional(),
     title: titleSchema,
     date: dateSchema,
     status: z.preprocess(emptyToUndefined, statusSchema.optional()),
@@ -96,7 +96,7 @@ const createActivitySchema = z
 
 const updateActivitySchema = z
   .object({
-    userId: userIdSchema,
+    userId: userIdSchema.optional(),
     title: titleSchema.optional(),
     date: dateSchema.optional(),
     status: statusSchema.optional(),
@@ -118,7 +118,7 @@ const updateActivitySchema = z
 
 const listQuerySchema = z
   .object({
-    userId: userIdSchema,
+    userId: userIdSchema.optional(),
     eventId: optionalString(eventIdSchema),
     status: z.preprocess(emptyToUndefined, statusSchema.optional()),
     from: optionalDateSchema,
@@ -136,14 +136,14 @@ const listQuerySchema = z
 
 const statsQuerySchema = z
   .object({
-    userId: userIdSchema,
+    userId: userIdSchema.optional(),
     eventId: optionalString(eventIdSchema),
     from: optionalDateSchema,
     to: optionalDateSchema
   })
   .strict();
 
-const ownerQuerySchema = z.object({ userId: userIdSchema }).strict();
+const ownerQuerySchema = z.object({ userId: userIdSchema.optional() }).strict();
 
 const activityIdParamsSchema = z
   .object({

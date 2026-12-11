@@ -174,6 +174,48 @@ class EventService {
     return candidate;
   }
 
+  async assertReferencesAvailable(references, existing = null) {
+    const definitions = [
+      {
+        key: 'hostId',
+        path: 'hostId',
+        message: 'El organizador seleccionado no existe o no está activo',
+        find: (id) => referenceRepository.findAvailableHostById(id)
+      },
+      {
+        key: 'categoryId',
+        path: 'categoryId',
+        message: 'La categoría seleccionada no existe o no está activa',
+        find: (id) => referenceRepository.findAvailableCategoryById(id)
+      },
+      {
+        key: 'locationId',
+        path: 'locationId',
+        message: 'La ubicación seleccionada no existe, no está activa o solo tiene eventos inactivos o eliminados',
+        find: async (id) => {
+          const location = await referenceRepository.findAvailableLocationById(id);
+          if (!location) return null;
+          const available = await referenceRepository.isLocationAvailableForNewEvent(id);
+          return available ? location : null;
+        }
+      }
+    ];
+
+    const changed = definitions.filter(({ key }) => (
+      references[key] !== undefined &&
+      (!existing || String(references[key]) !== String(existing[key]))
+    ));
+
+    const results = await Promise.all(changed.map(({ key, find }) => find(references[key])));
+    const details = changed.flatMap(({ path, message }, index) => (
+      results[index] ? [] : [{ path, message }]
+    ));
+
+    if (details.length) {
+      throw new AppError('Datos de entrada inválidos', 400, 'VALIDATION_ERROR', details);
+    }
+  }
+
   async generateUniqueSku(name, excludeId) {
     if (!name || typeof name !== 'string') {
       throw new AppError('No se pudo generar el SKU', 400, 'INVALID_SKU');
@@ -249,6 +291,7 @@ class EventService {
   async create(data) {
     try {
       const input = validateService(eventPayloadSchema, data);
+      await this.assertReferencesAvailable(input);
       const slug = await this.buildUniqueSlug(input.name);
       let sku = input.sku;
       if (!sku) {
@@ -284,6 +327,7 @@ class EventService {
       if (!existing) throw new AppError('Evento no encontrado', 404, 'EVENT_NOT_FOUND');
 
       const input = validateService(updateEventSchema, data);
+      await this.assertReferencesAvailable(input, existing);
       const payload = { ...input };
 
       if (payload.name) {

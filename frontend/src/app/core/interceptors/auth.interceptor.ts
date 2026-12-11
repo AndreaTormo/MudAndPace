@@ -11,8 +11,7 @@ function isPublicAuthUrl(url: string): boolean {
     url.includes('/auth/login') ||
     url.includes('/users/register') ||
     url.includes('/agent/chat') ||
-    url.includes('/agent/weather') ||
-    url.includes('/agent/activities')
+    url.includes('/agent/weather')
   );
 }
 

@@ -39,7 +39,7 @@ function buildReferenceFilter(input, definitions) {
     input.status !== undefined
   );
 
-  const clauses = [];
+  const clauses = [{ deleted_at: null }];
   if (!explicitAudience) {
     clauses.push({ isActive: true }, { status: 'active' });
   }
@@ -59,7 +59,12 @@ class ReferenceService {
   async listLocations(query = {}) {
     try {
       const input = validateService(listLocationQuerySchema, query);
-      return await repository.findLocations(buildReferenceFilter(input, LOCATION_FILTERS));
+      const filter = buildReferenceFilter(input, LOCATION_FILTERS);
+      const unavailableIds = await repository.findUnavailableLocationIds();
+      const finalFilter = unavailableIds.length
+        ? combineClauses([filter, { _id: { $nin: unavailableIds } }])
+        : filter;
+      return await repository.findLocations(finalFilter);
     } catch (error) { throw normalizeAppError(error); }
   }
 
