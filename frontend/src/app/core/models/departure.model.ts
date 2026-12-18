@@ -22,6 +22,8 @@ export interface Departure {
   capacity: number;
   price: number;
   bookedParticipants: number;
+  reservedParticipants?: number;
+  lastBibNumber?: number;
   spotsLeft: number;
   status: DepartureStatus;
   isActive: boolean;
@@ -39,9 +41,28 @@ export interface DeparturePayload {
   capacity: number;
   price: number;
   bookedParticipants?: number;
+  reservedParticipants?: number;
   status?: DepartureStatus;
   isActive?: boolean;
 }
+
+export interface DepartureFormValue {
+  eventId: string;
+  startDatetime: string;
+  endDatetime: string;
+  capacity: number | null;
+  price: number | null;
+  bookedParticipants: number | null;
+  status: DepartureStatus;
+  isActive: boolean;
+}
+
+export const DEPARTURE_STATUS_LABELS: Record<DepartureStatus, string> = {
+  scheduled: 'Programada',
+  full: 'Completa',
+  cancelled: 'Cancelada',
+  completed: 'Finalizada'
+};
 
 export type DepartureUpdatePayload = Partial<DeparturePayload>;
 

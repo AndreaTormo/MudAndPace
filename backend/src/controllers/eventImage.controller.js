@@ -1,11 +1,11 @@
 const service = require('../services/eventImage.service');
+const { sendSuccess } = require('../utils/response');
 
 class EventImageController {
   async list(req, res, next) {
     try {
       const images = await service.list(req.params.id);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Imágenes del evento obtenidas correctamente',
         data: images
       });
@@ -17,8 +17,8 @@ class EventImageController {
   async add(req, res, next) {
     try {
       const images = await service.add(req.params.id, Array.isArray(req.files) ? req.files : []);
-      return res.status(201).json({
-        success: true,
+      return sendSuccess(res, {
+        status: 201,
         message: 'Imágenes añadidas correctamente',
         data: images
       });
@@ -30,8 +30,7 @@ class EventImageController {
   async remove(req, res, next) {
     try {
       const images = await service.remove(req.params.id, req.params.imageId);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Imagen eliminada correctamente',
         data: images
       });
@@ -43,8 +42,7 @@ class EventImageController {
   async setCover(req, res, next) {
     try {
       const images = await service.setCover(req.params.id, req.params.imageId);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Portada actualizada correctamente',
         data: images
       });

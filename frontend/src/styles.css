@@ -776,6 +776,16 @@
   background-color: rgb(244 241 232 / 0.1);
 }
 
+.shop-header-compact app-theme-toggle button {
+  height: 2.25rem;
+  width: 2.25rem;
+}
+
+.shop-header-compact app-theme-toggle svg {
+  height: 1.125rem;
+  width: 1.125rem;
+}
+
 /* SweetAlert palette */
 .swal2-confirm {
   color: rgb(var(--night)) !important;
@@ -1922,7 +1932,8 @@ html:not(.dark) .auth-shell .auth-logo-light {
 }
 
 .admin-shell app-event-list > div,
-.admin-shell app-admin-profiles > div {
+.admin-shell app-admin-profiles > div,
+.admin-shell app-admin-references > div {
   max-width: 88rem;
   padding-top: 2.25rem;
 }
@@ -1932,7 +1943,8 @@ html:not(.dark) .auth-shell .auth-logo-light {
   letter-spacing: -0.025em;
 }
 
-.admin-shell app-event-list h1 {
+.admin-shell app-event-list h1,
+.admin-shell app-admin-references h1 {
   font-size: 2rem;
 }
 
@@ -1979,18 +1991,23 @@ html:not(.dark) .auth-shell .auth-logo-light {
 }
 
 .admin-shell app-event-row .event-row,
-.admin-shell app-admin-profile-row > div {
+.admin-shell app-admin-profile-row > div,
+.admin-shell app-reference-row .event-row {
   padding: 1rem 1.25rem;
 }
 
 .admin-shell app-event-row .event-row:hover,
-.admin-shell app-admin-profile-row > div:hover {
+.admin-shell app-admin-profile-row > div:hover,
+.admin-shell app-reference-row .event-row:hover {
   background-color: rgb(var(--brand) / 0.08);
 }
 
 .admin-shell app-event-row .event-avatar,
 .admin-shell app-event-row .event-avatar-active,
-.admin-shell app-event-row .event-avatar-inactive {
+.admin-shell app-event-row .event-avatar-inactive,
+.admin-shell app-reference-row .event-avatar,
+.admin-shell app-reference-row .event-avatar-active,
+.admin-shell app-reference-row .event-avatar-inactive {
   background-color: rgb(var(--brand) / 0.18);
   color: rgb(var(--brand-accent));
   --tw-ring-color: rgb(var(--brand) / 0.38);
@@ -2027,17 +2044,20 @@ html:not(.dark) .auth-shell .auth-logo-light {
 }
 
 .admin-shell app-event-row a,
-.admin-shell app-admin-profile-row p {
+.admin-shell app-admin-profile-row p,
+.admin-shell app-reference-row .font-semibold {
   color: rgb(var(--gray-800));
 }
 
 .admin-shell app-event-row strong,
-.admin-shell app-admin-profile-row strong {
+.admin-shell app-admin-profile-row strong,
+.admin-shell app-reference-row strong {
   color: rgb(var(--gray-700));
 }
 
 .admin-shell app-event-row .badge,
-.admin-shell app-admin-profile-row .badge {
+.admin-shell app-admin-profile-row .badge,
+.admin-shell app-reference-row .badge {
   border: 1px solid rgb(var(--line));
   background-color: rgb(var(--surface) / 0.9);
   color: rgb(var(--gray-500));
@@ -2045,7 +2065,8 @@ html:not(.dark) .auth-shell .auth-logo-light {
 
 .admin-shell app-event-row .badge-published,
 .admin-shell app-event-row .badge-active,
-.admin-shell app-admin-profile-row .badge-active {
+.admin-shell app-admin-profile-row .badge-active,
+.admin-shell app-reference-row .badge-active {
   border-color: rgb(var(--status-active) / 0.45);
   background-color: rgb(var(--status-active) / 0.16);
   color: rgb(var(--status-active));
@@ -2059,7 +2080,8 @@ html:not(.dark) .auth-shell .auth-logo-light {
 }
 
 .admin-shell app-event-row .badge-inactive,
-.admin-shell app-admin-profile-row .badge-inactive {
+.admin-shell app-admin-profile-row .badge-inactive,
+.admin-shell app-reference-row .badge-inactive {
   border-color: rgb(var(--line));
   background-color: rgb(var(--gray-100));
   color: rgb(var(--gray-400));
@@ -2124,7 +2146,8 @@ html:not(.dark) .auth-shell .auth-logo-light {
   }
 
   .admin-shell app-event-list > div,
-  .admin-shell app-admin-profiles > div {
+  .admin-shell app-admin-profiles > div,
+  .admin-shell app-admin-references > div {
     padding-left: 1rem;
     padding-right: 1rem;
   }
@@ -2181,23 +2204,27 @@ app-pagination button:disabled {
 }
 
 html:not(.dark) .event-row-inactive,
-html:not(.dark) .admin-shell app-event-row .event-row-inactive {
+html:not(.dark) .admin-shell app-event-row .event-row-inactive,
+html:not(.dark) .admin-shell app-reference-row .event-row-inactive {
   background-color: rgb(var(--gray-200) / 0.95);
   box-shadow: inset 0 0 0 1px rgb(var(--gray-300) / 0.7);
 }
 
 html:not(.dark) .event-row-inactive:hover,
-html:not(.dark) .admin-shell app-event-row .event-row-inactive:hover {
+html:not(.dark) .admin-shell app-event-row .event-row-inactive:hover,
+html:not(.dark) .admin-shell app-reference-row .event-row-inactive:hover {
   background-color: rgb(var(--gray-300) / 0.5);
 }
 
 html:not(.dark) .event-row-inactive .event-data,
-html:not(.dark) .admin-shell app-event-row .event-row-inactive .event-data {
+html:not(.dark) .admin-shell app-event-row .event-row-inactive .event-data,
+html:not(.dark) .admin-shell app-reference-row .event-row-inactive .event-data {
   opacity: 1;
 }
 
 html:not(.dark) .event-row-inactive .event-data :is(a, p, span, strong),
-html:not(.dark) .admin-shell app-event-row .event-row-inactive .event-data :is(a, p, span, strong) {
+html:not(.dark) .admin-shell app-event-row .event-row-inactive .event-data :is(a, p, span, strong),
+html:not(.dark) .admin-shell app-reference-row .event-row-inactive .event-data :is(a, p, span, strong) {
   color: rgb(var(--gray-600));
 }
 
@@ -2212,7 +2239,8 @@ html:not(.dark) .admin-shell app-event-row .event-row-inactive .event-data a:hov
 }
 
 html:not(.dark) .event-avatar-inactive,
-html:not(.dark) .admin-shell app-event-row .event-avatar-inactive {
+html:not(.dark) .admin-shell app-event-row .event-avatar-inactive,
+html:not(.dark) .admin-shell app-reference-row .event-avatar-inactive {
   background-color: rgb(var(--gray-300));
   color: rgb(var(--gray-600));
   --tw-ring-color: rgb(var(--gray-400));
@@ -2291,18 +2319,21 @@ html:not(.dark) .comment-card-hidden app-user-avatar {
 }
 
 .dark .event-row-inactive,
-.dark .admin-shell app-event-row .event-row-inactive {
+.dark .admin-shell app-event-row .event-row-inactive,
+.dark .admin-shell app-reference-row .event-row-inactive {
   background-color: rgb(var(--gray-500) / 0.16);
   box-shadow: inset 0 0 0 1px rgb(var(--gray-500) / 0.3);
 }
 
 .dark .event-row-inactive:hover,
-.dark .admin-shell app-event-row .event-row-inactive:hover {
+.dark .admin-shell app-event-row .event-row-inactive:hover,
+.dark .admin-shell app-reference-row .event-row-inactive:hover {
   background-color: rgb(var(--gray-500) / 0.24);
 }
 
 .dark .event-row-inactive .event-data :is(a, p, span, strong),
-.dark .admin-shell app-event-row .event-row-inactive .event-data :is(a, p, span, strong) {
+.dark .admin-shell app-event-row .event-row-inactive .event-data :is(a, p, span, strong),
+.dark .admin-shell app-reference-row .event-row-inactive .event-data :is(a, p, span, strong) {
   color: rgb(var(--gray-500));
 }
 
@@ -2312,7 +2343,8 @@ html:not(.dark) .comment-card-hidden app-user-avatar {
 }
 
 .dark .event-avatar-inactive,
-.dark .admin-shell app-event-row .event-avatar-inactive {
+.dark .admin-shell app-event-row .event-avatar-inactive,
+.dark .admin-shell app-reference-row .event-avatar-inactive {
   background-color: rgb(var(--gray-500) / 0.18);
   color: rgb(var(--gray-500));
   --tw-ring-color: rgb(var(--gray-500) / 0.45);

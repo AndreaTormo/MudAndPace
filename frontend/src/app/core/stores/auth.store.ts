@@ -69,7 +69,7 @@ export class AuthStore {
     if (!this.bootstrapInFlight) {
       this.bootstrapInFlight = this.refreshSession().pipe(
         catchError(() => {
-          this.terminateSession();
+          this.clear();
           return of(null);
         }),
         tap(() => this._ready.set(true)),
@@ -143,12 +143,16 @@ export class AuthStore {
     if (this.terminating) return;
 
     this.terminating = true;
+    this.clear();
+    this.terminating = true;
     this._sessionExpired.set(true);
 
     void firstValueFrom(this.authService.logout())
-      .catch(() => null)
-      .then(() => {
-        this.clear();
+      .catch((error) => {
+        console.warn('No se pudo cerrar la sesión en el servidor:', error);
+      })
+      .finally(() => {
+        this.terminating = false;
         this._sessionExpired.set(true);
       });
   }

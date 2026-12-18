@@ -1,15 +1,8 @@
 const { z } = require('zod');
 const { profileFields } = require('./profile.validator');
+const { passwordSchema } = require('./password.validator');
 
 const emailSchema = z.string().trim().toLowerCase().email('Email inválido').max(254);
-
-const passwordSchema = z
-  .string()
-  .min(8, 'La contraseña debe tener al menos 8 caracteres')
-  .max(72, 'La contraseña no puede superar los 72 caracteres')
-  .regex(/[a-z]/, 'La contraseña debe incluir una minúscula')
-  .regex(/[A-Z]/, 'La contraseña debe incluir una mayúscula')
-  .regex(/\d/, 'La contraseña debe incluir un número');
 
 const registerSchema = z
   .object({
@@ -27,9 +20,39 @@ const loginSchema = z
   })
   .strict();
 
+const codeSchema = z.string().regex(/^\d{6}$/, 'El código debe tener 6 dígitos');
+
+const forgotPasswordSchema = z
+  .object({
+    email: emailSchema
+  })
+  .strict();
+
+const resetPasswordSchema = z
+  .object({
+    email: emailSchema,
+    code: codeSchema,
+    password: passwordSchema
+  })
+  .strict();
+
+const verifyLoginOtpSchema = z
+  .object({
+    challengeToken: z
+      .string()
+      .trim()
+      .min(32, 'El identificador de verificación no es válido')
+      .max(256),
+    code: codeSchema
+  })
+  .strict();
+
 module.exports = {
   emailSchema,
   passwordSchema,
   registerSchema,
-  loginSchema
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  verifyLoginOtpSchema
 };

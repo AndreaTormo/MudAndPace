@@ -8,6 +8,7 @@ import {
   SURFACE_LABELS
 } from '../../../../core/models/event.model';
 import { ShopFilters } from '../../../../core/models/shop.model';
+import { SeoService } from '../../../../core/services/seo.service';
 import { ShopService } from '../../../../core/services/shop.service';
 import { AuthStore } from '../../../../core/stores/auth.store';
 import { CartStore } from '../../../../core/stores/cart.store';
@@ -322,12 +323,14 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
 
             <app-weather-card class="block" [location]="ev.location" [date]="weatherDate()" />
 
-            <app-activity-panel
-              class="block"
-              [eventId]="ev._id"
-              [eventName]="ev.name"
-              [eventDate]="ev.startDate"
-            />
+            @if (auth.isAuthenticated()) {
+              <app-activity-panel
+                class="block"
+                [eventId]="ev._id"
+                [eventName]="ev.name"
+                [eventDate]="ev.startDate"
+              />
+            }
 
             @if (store.selectedDeparture(); as departure) {
               <app-comment-section
@@ -471,6 +474,14 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                         <p class="mt-3 text-center text-xs text-gray-500">
                           Vista de administrador: solo los usuarios pueden realizar compras.
                         </p>
+                      } @else if (!auth.isAuthenticated()) {
+                        <a
+                          [routerLink]="['/auth/login']"
+                          [queryParams]="{ returnUrl: '/shop/experiences/' + ev.slug }"
+                          class="button-primary mt-3 block w-full text-center"
+                        >
+                          Inicia sesión para reservar
+                        </a>
                       } @else {
                         <button
                           type="button"
@@ -513,6 +524,7 @@ export class ShopDetail implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthStore);
   protected readonly cart = inject(CartStore);
   private readonly shopService = inject(ShopService);
+  private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
@@ -747,6 +759,11 @@ export class ShopDetail implements OnInit, OnDestroy {
     }
 
     this.notFound.set(false);
+    this.seo.setPage({
+      title: 'Experiencia de trail running | Mud and Pace',
+      description: 'Consulta los detalles, salidas y modalidades de esta experiencia de trail running.',
+      path: `/shop/experiences/${slug}`
+    });
     this.imageIndex.set(0);
     this.store.resetDepartures();
     this.store.setDeparturesLoading(true);
@@ -759,6 +776,14 @@ export class ShopDetail implements OnInit, OnDestroy {
         return;
       }
       this.store.setEvent(event);
+      this.seo.setPage({
+        title: `${event.name} | Mud and Pace`,
+        description:
+          event.description ||
+          `Consulta las salidas, modalidades y detalles de ${event.name} en Mud and Pace.`,
+        image: event.images?.[0]?.url ?? null,
+        path: `/shop/experiences/${event.slug}`
+      });
       void this.loadDepartures(slug);
     } catch (error) {
       if (slug !== this.currentSlug) {

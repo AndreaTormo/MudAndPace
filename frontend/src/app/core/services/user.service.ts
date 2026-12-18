@@ -26,6 +26,18 @@ export class UserService {
       .pipe(map((response) => response.data));
   }
 
+  setActivation(id: string, isActive: boolean): Observable<AuthUser> {
+    return this.api
+      .patch<ApiResponse<AuthUser>>(`users/${encodeURIComponent(id)}/activation`, { isActive })
+      .pipe(map((response) => response.data));
+  }
+
+  deleteUser(id: string): Observable<null> {
+    return this.api
+      .delete<ApiResponse<null>>(`users/${encodeURIComponent(id)}`)
+      .pipe(map((response) => response.data));
+  }
+
   getAllProfiles(): Observable<AdminProfile[]> {
     return this.api
       .get<ApiResponse<AdminProfile[]>>('profile')

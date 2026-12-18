@@ -1,12 +1,9 @@
 const express = require('express');
 const controller = require('../controllers/shop.controller');
-const authenticate = require('../middlewares/authenticate.middleware');
 const validate = require('../middlewares/validate.middleware');
 const { shopListQuerySchema, shopSlugParamsSchema } = require('../validators/shop.validator');
 
 const router = express.Router();
-
-router.use(authenticate);
 
 router.get('/events', validate(shopListQuerySchema, 'query'), controller.getEvents);
 router.get(

@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { sendError } = require('../utils/response');
 
 function uploadedFiles(req) {
   if (req.file) {
@@ -48,12 +49,6 @@ function errorMiddleware(err, req, res, next) {
   }
 
   if (statusCode >= 500) console.error(err);
-  res.status(statusCode).json({
-    error: {
-      code,
-      message,
-      ...(err.details ? { details: err.details } : {})
-    }
-  });
+  return sendError(res, statusCode, code, message, err.details);
 }
 module.exports = errorMiddleware;

@@ -14,8 +14,8 @@ Health: `GET http://localhost:3001/health`
 
 ## Asistente
 
-- `POST http://localhost:3001/api/v1/agent/chat` (público, rate limit 20 req/15 min)
-- Body: `{ "message": "string", "history": [{ "role": "user|assistant", "content": "string" }] }` (`history` opcional, máx. 10)
+- `POST http://localhost:3001/api/v1/agent/chat` (requiere sesión, rate limit por usuario configurable con `AI_CHAT_RATE_LIMIT_WINDOW_MS` y `AI_CHAT_RATE_LIMIT_MAX`; por defecto 20 req/15 min)
+- Body: `{ "message": "string", "history": [{ "role": "user|assistant", "content": "string" }] }` (`history` opcional, máx. 10; 1000 caracteres por mensaje y 6000 en total)
 - Respuesta: `{ "success": true, "message": "...", "data": { "reply": "..." } }`
 
 ## Actividades
@@ -39,7 +39,7 @@ Health: `GET http://localhost:3001/health`
 
 Los comentarios siguen viviendo en el backend principal. Este servicio solo genera el resumen y el análisis de sentimiento, y persiste sus propios resultados en `ai_comment_summaries` y `ai_sentiment_analyses` de la misma MongoDB.
 
-- `GET http://localhost:3001/api/v1/agent/comments/:departureId/summary` (público, rate limit 10 req/15 min por IP)
+- `GET http://localhost:3001/api/v1/agent/comments/:departureId/summary` (requiere sesión, rate limit por usuario configurable con `AI_SUMMARY_RATE_LIMIT_WINDOW_MS` y `AI_SUMMARY_RATE_LIMIT_MAX`; por defecto 10 req/15 min)
 - `GET http://localhost:3001/api/v1/agent/comments/sentiment` (solo ADMIN, rate limit 5 req/15 min por usuario)
 
 Query del sentimiento:
@@ -62,8 +62,26 @@ El frontend accede a través del gateway: `GET /api/v1/agent/comments/...`. La c
 - `GROQ_MODEL` (por defecto `openai/gpt-oss-120b`)
 - `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, `AUTH_COOKIE_NAME` (para validar el acceso ADMIN al sentimiento y a las actividades)
 - `USER_ACCESS_COOKIE_NAME` (por defecto `user_access_token`)
+- `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (correo de bienvenida y OTP)
+- `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_OTP_TEMPLATE_NAME`, `WHATSAPP_OTP_TEMPLATE_LANG`
+- `INTERNAL_API_KEY` (misma que en `backend/.env`)
+- `PASSWORD_RESET_OTP_TTL_MINUTES`, `LOGIN_OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_COOLDOWN_SECONDS`
+- `LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_MAX_IP_FAILED_ATTEMPTS`, `LOGIN_ATTEMPT_WINDOW_MINUTES`
 
 El clima no necesita variables de entorno nuevas. Las actividades y el análisis de comentarios necesitan `MONGODB_URI`. El análisis de sentimiento necesita además `JWT_SECRET` igual que en el backend principal. Si no están definidas en `backend_agent_ia/.env`, el servicio las toma de `backend/.env` al arrancar (sin sobrescribir las propias).
+
+## Flujos internos de autenticación
+
+Estas rutas **no pasan por el gateway** y solo las llama `backend` con la cabecera `X-Internal-Key`. Están montadas en `/internal` (por ejemplo, `http://localhost:3001/internal/login/failure`).
+
+- `POST /internal/notifications/welcome`: correo de bienvenida con Resend (asíncrono, no bloquea el registro).
+- `POST /internal/password/forgot`: genera un OTP de 6 dígitos con `crypto.randomInt`, lo guarda hasheado con bcrypt (10 min) y lo envía por correo. Respuesta genérica.
+- `POST /internal/password/reset`: valida email, código, caducidad e intentos (máx. 5), actualiza la contraseña, incrementa `tokenVersion` y borra los tokens de acceso/refresh.
+- `POST /internal/login/failure`: incrementa el contador por usuario y por IP. Al tercer fallo por usuario genera un OTP de login (5 min), lo envía por WhatsApp o correo y devuelve `challengeToken`.
+- `POST /internal/login/success`: reinicia los contadores de acceso.
+- `POST /internal/login/verify-otp`: valida `challengeToken` + código, reinicia contadores y devuelve `userId` para que `backend` emita la sesión.
+
+Los OTP y los contadores viven en MongoDB (`verification_codes` y `login_attempts`) con índices TTL. Los tests cubren la caducidad, los contadores y los límites de intentos.
 
 ## Tests
 

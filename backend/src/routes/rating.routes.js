@@ -6,14 +6,14 @@ const { createRatingSchema, departureIdParamsSchema } = require('../validators/r
 
 const router = express.Router({ mergeParams: true });
 
-router.use(authenticate);
 router.get('/', validate(departureIdParamsSchema, 'params'), controller.getForDeparture);
 router.put(
   '/',
+  authenticate,
   validate(departureIdParamsSchema, 'params'),
   validate(createRatingSchema, 'body'),
   controller.upsert
 );
-router.delete('/', validate(departureIdParamsSchema, 'params'), controller.remove);
+router.delete('/', authenticate, validate(departureIdParamsSchema, 'params'), controller.remove);
 
 module.exports = router;

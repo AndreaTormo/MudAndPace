@@ -1,5 +1,5 @@
 const checkoutService = require('../services/checkout.service');
-const paymentStripeService = require('../services/payment_stripe.service');
+const { sendSuccess } = require('../utils/response');
 
 class CheckoutController {
   async create(req, res) {
@@ -11,25 +11,12 @@ class CheckoutController {
     };
 
     const data = await checkoutService.checkout(req.user.id, req.body, context);
-    res.status(201).json({ success: true, message: context.message, data });
-  }
-
-  async confirm(req, res) {
-    const data = await paymentStripeService.confirmPayment(req.user, req.body.orderId, {
-      idempotency: req.idempotency
-    });
-
-    res.status(200).json({
-      success: true,
-      message: 'Pago confirmado correctamente',
-      data
-    });
+    return sendSuccess(res, { status: 201, message: context.message, data });
   }
 
   async cancel(req, res) {
     const data = await checkoutService.cancelPendingOrder(req.user, req.params.orderId);
-    res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: 'Reserva cancelada y plazas liberadas correctamente',
       data
     });

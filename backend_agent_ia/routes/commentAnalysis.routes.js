@@ -1,25 +1,31 @@
 const express = require('express');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const controller = require('../controllers/commentAnalysis.controller');
+const authenticate = require('../middlewares/authenticate.middleware');
 const validate = require('../middlewares/validate.middleware');
 const authenticateAdmin = require('../middlewares/authenticateAdmin.middleware');
 const { summaryParamsSchema, sentimentQuerySchema } = require('../validators/commentAnalysis.validator');
 
 const router = express.Router();
 
+function positiveInteger(value, fallback) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 function tooManyRequests(req, res) {
   return res.status(429).json({
     error: {
       code: 'TOO_MANY_REQUESTS',
-      message: 'Demasiadas solicitudes al análisis de comentarios. Inténtalo de nuevo más tarde.'
+      message: 'Has alcanzado el límite de solicitudes al análisis de comentarios. Inténtalo de nuevo más tarde.'
     }
   });
 }
 
 const summaryLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.params.departureId ?? 'unknown'}`,
+  windowMs: positiveInteger(process.env.AI_SUMMARY_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
+  limit: positiveInteger(process.env.AI_SUMMARY_RATE_LIMIT_MAX, 10),
+  keyGenerator: (req) => req.user.id,
   standardHeaders: true,
   legacyHeaders: false,
   handler: tooManyRequests
@@ -43,6 +49,7 @@ router.get(
 );
 router.get(
   '/:departureId/summary',
+  authenticate,
   summaryLimiter,
   validate(summaryParamsSchema, 'params'),
   controller.getSummary

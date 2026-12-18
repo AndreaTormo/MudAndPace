@@ -28,6 +28,11 @@ class AccessTokenRepository {
     return AccessToken.deleteMany({ familyId });
   }
 
+  async deleteByFamilyExcept(familyId, jti) {
+    if (!familyId) return { deletedCount: 0 };
+    return AccessToken.deleteMany({ familyId, jti: { $ne: jti } });
+  }
+
   async deleteAllByUserId(userId) {
     return AccessToken.deleteMany({ userId });
   }

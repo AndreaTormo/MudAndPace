@@ -1,11 +1,11 @@
 const profileService = require('../services/profile.service');
+const { sendSuccess } = require('../utils/response');
 
 class ProfileController {
   async getAll(req, res, next) {
     try {
       const profiles = await profileService.getAllProfiles(req.query);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Perfiles obtenidos correctamente',
         data: profiles
       });
@@ -17,8 +17,7 @@ class ProfileController {
   async getMe(req, res, next) {
     try {
       const profile = await profileService.getProfileByUserId(req.user.id);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Perfil obtenido correctamente',
         data: profile
       });
@@ -30,8 +29,7 @@ class ProfileController {
   async upsertMe(req, res, next) {
     try {
       const profile = await profileService.upsertProfileByUserId(req.user.id, req.body);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Perfil actualizado correctamente',
         data: profile
       });
@@ -43,8 +41,7 @@ class ProfileController {
   async uploadAvatar(req, res, next) {
     try {
       const profile = await profileService.uploadAvatar(req.user.id, req.file);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Avatar actualizado correctamente',
         data: profile
       });
@@ -56,8 +53,7 @@ class ProfileController {
   async getByUserId(req, res, next) {
     try {
       const profile = await profileService.getProfileByUserId(req.params.userId);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Perfil obtenido correctamente',
         data: profile
       });
@@ -69,8 +65,7 @@ class ProfileController {
   async upsertByUserId(req, res, next) {
     try {
       const profile = await profileService.upsertProfileByUserId(req.params.userId, req.body);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Perfil actualizado correctamente',
         data: profile
       });

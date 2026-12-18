@@ -6,6 +6,7 @@ import {
   ShopFilters,
   ShopPagination
 } from '../../../../core/models/shop.model';
+import { SeoService } from '../../../../core/services/seo.service';
 import { ShopService } from '../../../../core/services/shop.service';
 import { ShopStore } from '../../../../core/stores/shop.store';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
@@ -138,12 +139,20 @@ function emptyPagination(limit: number): ShopPagination {
 export class ShopList implements OnInit, OnDestroy {
   protected readonly store = inject(ShopStore);
   private readonly shopService = inject(ShopService);
+  private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
   protected readonly shopQueryParams = computed(() => buildShopQueryParams(this.store.filters()));
 
   ngOnInit(): void {
+    this.seo.setPage({
+      title: 'Experiencias de trail running | Mud and Pace',
+      description:
+        'Explora carreras y experiencias de trail running por distancia, dificultad, ubicación y organizador.',
+      path: '/shop/experiences'
+    });
+
     if (!this.store.catalogueLoaded()) {
       void this.loadCatalogue();
     }

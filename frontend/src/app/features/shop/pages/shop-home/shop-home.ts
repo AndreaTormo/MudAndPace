@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { EventCategory, EventHost, EventLocation } from '../../../../core/models/event.model';
 import { ShopFilters } from '../../../../core/models/shop.model';
+import { SeoService } from '../../../../core/services/seo.service';
 import { ShopService } from '../../../../core/services/shop.service';
 import { ShopStore } from '../../../../core/stores/shop.store';
 import { Carousel } from '../../../../shared/components/carousel/carousel';
@@ -171,6 +172,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
 export class ShopHome implements OnInit {
   protected readonly store = inject(ShopStore);
   private readonly shopService = inject(ShopService);
+  private readonly seo = inject(SeoService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -183,6 +185,12 @@ export class ShopHome implements OnInit {
 
   ngOnInit(): void {
     window.scrollTo(0, 0);
+    this.seo.setPage({
+      title: 'Mud and Pace | Trail running y experiencias de montaña',
+      description:
+        'Descubre carreras de trail, salidas y experiencias de montaña. Consulta el catálogo, organizadores y destinos de Mud and Pace.',
+      path: '/shop'
+    });
 
     this.route.queryParams
       .pipe(takeUntilDestroyed(this.destroyRef))

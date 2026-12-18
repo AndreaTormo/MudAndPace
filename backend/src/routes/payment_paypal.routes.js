@@ -4,6 +4,7 @@ const controller = require('../controllers/payment_paypal.controller');
 const authenticate = require('../middlewares/authenticate.middleware');
 const authorize = require('../middlewares/authorize.middleware');
 const validate = require('../middlewares/validate.middleware');
+const { sendError } = require('../utils/response');
 const idempotency = require('../middlewares/idempotency.middleware');
 const { orderIdParamsSchema } = require('../validators/payment_paypal.validator');
 
@@ -16,12 +17,12 @@ const paypalLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   handler(req, res) {
-    return res.status(429).json({
-      error: {
-        code: 'TOO_MANY_REQUESTS',
-        message: 'Demasiadas peticiones de pago. Inténtalo de nuevo más tarde.'
-      }
-    });
+    return sendError(
+      res,
+      429,
+      'TOO_MANY_REQUESTS',
+      'Demasiadas peticiones de pago. Inténtalo de nuevo más tarde.'
+    );
   }
 });
 

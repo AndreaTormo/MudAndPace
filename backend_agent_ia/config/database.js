@@ -1,11 +1,21 @@
 const mongoose = require('mongoose');
 const AiCommentSummary = require('../models/aiCommentSummary.model');
 const AiSentimentAnalysis = require('../models/aiSentimentAnalysis.model');
+const VerificationCode = require('../models/verificationCode.model');
+const LoginAttempt = require('../models/loginAttempt.model');
+const FlowUser = require('../models/flowUser.model');
+const FlowProfile = require('../models/flowProfile.model');
+const FlowRefreshToken = require('../models/flowRefreshToken.model');
 
 async function ensureIndexes() {
   await Promise.all([
     AiCommentSummary.ensureIndexes(),
-    AiSentimentAnalysis.ensureIndexes()
+    AiSentimentAnalysis.ensureIndexes(),
+    VerificationCode.ensureIndexes(),
+    LoginAttempt.ensureIndexes(),
+    FlowUser.ensureIndexes(),
+    FlowProfile.ensureIndexes(),
+    FlowRefreshToken.ensureIndexes()
   ]);
 }
 
