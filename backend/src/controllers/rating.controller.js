@@ -1,15 +1,15 @@
 const service = require('../services/rating.service');
+const { sendSuccess } = require('../utils/response');
 
 function actorFrom(req) {
-  return { userId: req.user.id, role: req.user.role };
+  return req.user ? { userId: req.user.id, role: req.user.role } : {};
 }
 
 class RatingController {
   async getForDeparture(req, res, next) {
     try {
       const data = await service.getForDeparture(req.params.departureId, actorFrom(req));
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Valoración obtenida correctamente',
         data
       });
@@ -21,8 +21,7 @@ class RatingController {
   async upsert(req, res, next) {
     try {
       const data = await service.upsert(req.params.departureId, req.body, actorFrom(req));
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Valoración guardada correctamente',
         data
       });
@@ -34,8 +33,7 @@ class RatingController {
   async remove(req, res, next) {
     try {
       const data = await service.remove(req.params.departureId, actorFrom(req));
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Valoración eliminada correctamente',
         data
       });

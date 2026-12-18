@@ -8,6 +8,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const path = require('path');
 const { connectDatabase } = require('./config/database');
+const { ensureIndexes } = require('./database/indexes');
 const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
 const profileRoutes = require('./routes/profile.routes');
@@ -61,7 +62,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use('/api/v1/payments/webhook/stripe', express.raw({ type: 'application/json' }));
 app.use('/api/v1/payments_stripe/webhook/stripe', express.raw({ type: 'application/json' }));
 app.use(
   express.json({
@@ -92,7 +92,6 @@ app.use('/api/v1/shop', shopRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/checkout', checkoutRoutes);
 app.use('/api/v1/payments_stripe', paymentStripeRoutes);
-app.use('/api/v1/payments', paymentStripeRoutes);
 app.use('/api/v1/payments_paypal', paymentPaypalRoutes);
 app.use('/api/v1/payments_google', paymentGoogleRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
@@ -106,6 +105,7 @@ async function start() {
       throw new Error('JWT_SECRET no está definida');
     }
     await connectDatabase();
+    await ensureIndexes();
     bookingExpirationService.startWorker();
     const port = Number(process.env.PORT) || 3000;
     app.listen(port, () => console.log(`API escuchando en http://localhost:${port}`));

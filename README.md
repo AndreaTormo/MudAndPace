@@ -28,7 +28,7 @@ El proyecto está desarrollado con **Angular 18** para el frontend, una **API RE
 - Mis reservas (`/bookings`) con filtros, cuenta atrás en vivo y pago pendiente con Stripe.
 - Vista de calendario mensual en `/events` solo para `ADMIN`, con agenda en móvil y eventos de varios días.
 - Eventos con al menos 3 modalidades propias (`variants`) con distancia, desnivel y precio; detalle con mapa OpenStreetMap.
-- Panel de administración: gestión de eventos y salidas (con papelera y restauración), pedidos/reservas, moderación de comentarios (`/admin/comments`), perfiles (`/admin/profiles`) y analítica de sentimiento (`/admin/analytics`).
+- Panel de administración: gestión de eventos y salidas (con papelera y restauración), categorías, organizadores, ubicaciones, usuarios (rol y activación), pedidos/reservas, moderación de comentarios (`/admin/comments`), perfiles (`/admin/profiles`) y analítica de sentimiento (`/admin/analytics`).
 - Gestión del estado con Angular Signals y componentes standalone con `ChangeDetectionStrategy.OnPush`.
 
 ### Backend
@@ -65,7 +65,8 @@ MudAndPace/
 ├── api_gateway/           # Gateway Express (puerto 4000)
 ├── backend/               # API Express + Mongoose (puerto 3000)
 │   └── src/
-│       ├── config/        # Configuración de base de datos y seed
+│       ├── config/        # Acceso a la conexión de base de datos
+│       ├── database/      # Conexión, índices, migraciones y seeders
 │       ├── controllers/   # Controladores HTTP
 │       ├── middlewares/   # Auth, RBAC, idempotencia, validación, uploads y errores
 │       ├── models/        # Modelos de Mongoose
@@ -75,7 +76,8 @@ MudAndPace/
 │       ├── utils/         # Transacciones, JWT, AppError, Stripe, slugify, sku…
 │       ├── validators/    # Esquemas Zod
 │       ├── app.js
-│       └── seed.js
+│       ├── migrate.js     # npm run migrate; ejecución explícita
+│       └── seed.js        # npm run seed; ejecución explícita
 ├── backend_agent_ia/      # Asistente Groq + clima + sentimiento (puerto 3001)
 └── frontend/              # App Angular 18 standalone (puerto 4200)
     └── src/
@@ -94,12 +96,12 @@ En el frontend, las páginas interactúan con stores de signals, que utilizan lo
 ## ⚙️ Requisitos
 
 - Node.js 18 o superior y npm.
-- MongoDB 6 o superior (configurado como replica set `rs0`) o Docker.
+- MongoDB 6 o superior configurado como replica set `rs0` (requerido por las transacciones del carrito y checkout) o Docker.
 - Los paquetes del frontend y del backend instalados.
 
 ## 🚀 Instalación y ejecución
 
-`npm start` arranca MongoDB automáticamente si el puerto 27017 no responde (`mongodb://localhost:27017/trail_running`, replica set `rs0`, obligatorio para las transacciones de checkout y pagos), sin necesidad de administrador. Si tienes el servicio `MongoDB` de Windows corriendo en modo standalone, detenlo antes (`Stop-Service MongoDB` en PowerShell administrador) para que pueda iniciarse `rs0`. Para gestionarlo por separado:
+`npm start` arranca MongoDB automáticamente si el puerto 27017 no responde (`mongodb://localhost:27017/trail_running`, replica set `rs0`, obligatorio para las transacciones del carrito, checkout y pagos), sin necesidad de administrador. Si tienes el servicio `MongoDB` de Windows corriendo en modo standalone, detenlo antes (`Stop-Service MongoDB` en PowerShell administrador) para que pueda iniciarse `rs0`. Para gestionarlo por separado:
 
 ```bash
 npm run mongo:local:start   # arranca el mongod local en .mongo/
@@ -120,6 +122,8 @@ cp .env.example .env
 Revisa `.env` y configura, como mínimo, `MONGODB_URI` y `JWT_SECRET`. La API no arranca sin `JWT_SECRET`.
 
 ```bash
+npm run migrate   # migraciones explícitas; no se ejecutan al arrancar la API
+npm run seed      # carga destructiva de datos de ejemplo; no se ejecuta al arrancar la API
 npm run dev
 ```
 
@@ -189,10 +193,13 @@ Todo requiere autenticación salvo `/auth/*`, `/health` y `/uploads`. Envía el 
 
 | Método | Endpoint | Acceso |
 |---|---|---|
+| `POST` | `/users/register` | Público; registra USER |
+| `POST` | `/users` | Solo `ADMIN`; crea usuario |
+| `GET` | `/users` | Solo `ADMIN`; lista usuarios |
 | `GET` | `/users/:id` | Propio usuario o `ADMIN` |
-| `PATCH` | `/users/:id` | Propio usuario o `ADMIN` |
-| `GET` | `/users/:id/profile` | Propio usuario o `ADMIN` |
-| `PATCH` | `/users/:id/profile` | Propio usuario o `ADMIN` |
+| `PATCH` | `/users/:id` | Propio usuario o `ADMIN`; el rol y estado solo los cambia `ADMIN` |
+| `PATCH` | `/users/:id/activation` | Solo `ADMIN`; activa o desactiva y revoca las sesiones |
+| `DELETE` | `/users/:id` | Solo `ADMIN`; borrado lógico |
 
 ### Perfil
 
@@ -201,6 +208,7 @@ Todo requiere autenticación salvo `/auth/*`, `/health` y `/uploads`. Envía el 
 | `GET` | `/profile/me` | Autenticado |
 | `PATCH` | `/profile/me` | Autenticado |
 | `POST` | `/profile/me/avatar` | Autenticado; multipart con campo `avatar` (JPG/PNG/WebP, 5 MB) |
+| `GET` | `/profile` | Solo `ADMIN`; lista usuarios y perfiles |
 | `GET` | `/profile/:userId` | Propio usuario o `ADMIN` |
 | `PATCH` | `/profile/:userId` | Propio usuario o `ADMIN` |
 
@@ -236,19 +244,24 @@ Las modalidades se guardan en el array embebido `variants` de cada evento, con `
 | `GET` | `/references/categories` | Lista categorías activas |
 | `GET` | `/references/locations` | Lista ubicaciones activas |
 | `GET` | `/references/hosts` | Lista organizadores activos |
+| `GET` | `/references/:kind/admin` | Solo `ADMIN`; lista la entidad para administración |
+| `POST` | `/references/:kind` | Solo `ADMIN`; crea categoría, organizador o ubicación |
+| `PATCH` | `/references/:kind/:id` | Solo `ADMIN`; actualiza la entidad |
+| `DELETE` | `/references/:kind/:id` | Solo `ADMIN`; la desactiva si tiene eventos asociados; si no, la elimina |
+| `PATCH` | `/references/:kind/:id/restore` | Solo `ADMIN`; restaura una entidad desactivada lógicamente |
 
 ### Tienda, Cesta, Checkout, Pagos y Reservas
 
 | Método | Endpoint | Acceso / Descripción |
 |---|---|---|
-| `GET` | `/shop/experiences` | Catálogo público/autenticado de experiencias |
-| `GET` | `/shop/experiences/:slug` | Detalle de experiencia y salidas |
-| `GET` | `/cart` | Obtiene la cesta activa del usuario |
-| `POST` | `/cart/items` | Añade salida (requiere `Idempotency-Key` y `X-Expected-Version`) |
+| `GET` | `/shop/events` | Catálogo público de experiencias |
+| `GET` | `/shop/events/:slug` | Detalle público de experiencia |
+| `GET` | `/shop/events/:slug/departures` | Salidas públicas de la experiencia |
+| `GET` | `/cart` | Obtiene la cesta activa del usuario autenticado |
+| `POST` | `/cart/items` | Añade salida (requiere sesión, `Idempotency-Key` y `X-Expected-Version`) |
 | `PATCH` | `/cart/items/:itemId` | Cambia cantidad (`Idempotency-Key` + `X-Expected-Version`) |
 | `DELETE` | `/cart/items/:itemId` | Elimina ítem (`Idempotency-Key` + `X-Expected-Version`) |
 | `POST` | `/checkout` | Reserva plazas 15 min, asigna dorsales y crea pedido/pago (`Idempotency-Key` + `X-Expected-Version`) |
-| `POST` | `/checkout/confirm` | Confirma pago Stripe del pedido (`Idempotency-Key`) |
 | `POST` | `/checkout/:orderId/cancel` | Cancela reserva `pending_payment` y libera plazas al instante |
 | `POST` | `/payments_stripe/:orderId/intent` | Crea o recupera `PaymentIntent` de Stripe |
 | `POST` | `/payments_stripe/:orderId/confirm` | Confirma pago Stripe (`Idempotency-Key`) |

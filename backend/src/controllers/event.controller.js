@@ -1,11 +1,11 @@
 const service = require('../services/event.service');
+const { sendSuccess } = require('../utils/response');
 
 class EventController {
   async list(req, res, next) {
     try {
       const result = await service.list(req.query);
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Eventos obtenidos correctamente',
         data: result.data,
         pagination: result.pagination
@@ -16,70 +16,70 @@ class EventController {
   async getById(req, res, next) {
     try {
       const event = await service.getById(req.params.id);
-      return res.status(200).json({ success: true, message: 'Evento obtenido correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento obtenido correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async getBySlug(req, res, next) {
     try {
       const event = await service.getBySlug(req.params.slug);
-      return res.status(200).json({ success: true, message: 'Evento obtenido correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento obtenido correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async create(req, res, next) {
     try {
       const event = await service.create(req.body);
-      return res.status(201).json({ success: true, message: 'Evento creado correctamente', data: event });
+      return sendSuccess(res, { status: 201, message: 'Evento creado correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async update(req, res, next) {
     try {
       const event = await service.update(req.params.id, req.body);
-      return res.status(200).json({ success: true, message: 'Evento actualizado correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento actualizado correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async softDelete(req, res, next) {
     try {
       const event = await service.softDelete(req.params.id);
-      return res.status(200).json({ success: true, message: 'Evento eliminado correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento eliminado correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async restore(req, res, next) {
     try {
       const event = await service.restore(req.params.id);
-      return res.status(200).json({ success: true, message: 'Evento restaurado correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento restaurado correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async listDeleted(req, res, next) {
     try {
       const events = await service.listDeleted();
-      return res.status(200).json({ success: true, message: 'Eventos eliminados obtenidos correctamente', data: events });
+      return sendSuccess(res, { message: 'Eventos eliminados obtenidos correctamente', data: events });
     } catch (error) { return next(error); }
   }
 
   async hardDelete(req, res, next) {
     try {
       await service.hardDelete(req.params.id);
-      return res.status(200).json({ success: true, message: 'Evento eliminado definitivamente' });
+      return sendSuccess(res, { message: 'Evento eliminado definitivamente' });
     } catch (error) { return next(error); }
   }
 
   async publish(req, res, next) {
     try {
       const event = await service.publish(req.params.id);
-      return res.status(200).json({ success: true, message: 'Evento publicado correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento publicado correctamente', data: event });
     } catch (error) { return next(error); }
   }
 
   async unpublish(req, res, next) {
     try {
       const event = await service.unpublish(req.params.id);
-      return res.status(200).json({ success: true, message: 'Evento pasado a borrador correctamente', data: event });
+      return sendSuccess(res, { message: 'Evento pasado a borrador correctamente', data: event });
     } catch (error) { return next(error); }
   }
 }

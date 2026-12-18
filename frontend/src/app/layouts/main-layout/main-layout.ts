@@ -19,7 +19,7 @@ import { ChatWidget } from '../../shared/components/chat-widget/chat-widget';
       <div class="mountain-backdrop" aria-hidden="true"></div>
       <div class="mountain-fade" aria-hidden="true"></div>
       <div class="relative z-10">
-        <app-navbar [overlay]="isShopHome()" />
+        <app-navbar [overlay]="isShopHome()" [compact]="isShopRoute()" />
         <app-loader />
         <div class="flex">
           @if (isAdminShell()) {
@@ -29,9 +29,11 @@ import { ChatWidget } from '../../shared/components/chat-widget/chat-widget';
             <router-outlet />
           </main>
         </div>
-        <app-cart-panel />
-        @defer (on idle) {
-          <app-chat-widget />
+        @if (isAuthenticated()) {
+          <app-cart-panel />
+          @defer (on idle) {
+            <app-chat-widget />
+          }
         }
       </div>
     </div>
@@ -51,7 +53,18 @@ export class MainLayout {
     }
   );
 
+  protected readonly isShopRoute = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.split('?')[0].startsWith('/shop'))
+    ),
+    {
+      initialValue: this.router.url.split('?')[0].startsWith('/shop')
+    }
+  );
+
   private readonly isAdmin = this.auth.isAdmin;
+  protected readonly isAuthenticated = () => this.auth.isAuthenticated();
   protected readonly isAdminShell = computed(() => this.isAdmin() && !this.isShopHome());
 
   private readonly redirectOnExpiry = effect(() => {

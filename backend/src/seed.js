@@ -1,15 +1,21 @@
 require('dotenv').config();
 
-const { connectDatabase, seedDatabase } = require('./config/database');
+const { connectDatabase, disconnectDatabase } = require('./database/connection');
+const { seedDatabase } = require('./database/seed');
+const { ensureIndexes } = require('./database/indexes');
 
 async function seed() {
-  await connectDatabase();
-  const summary = await seedDatabase();
-  console.log('Seed completado:', summary);
-  process.exit(0);
+  try {
+    await connectDatabase();
+    await ensureIndexes();
+    const summary = await seedDatabase();
+    console.log('Seed completado:', summary);
+  } finally {
+    await disconnectDatabase();
+  }
 }
 
 seed().catch((error) => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
 });

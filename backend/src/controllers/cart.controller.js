@@ -1,4 +1,5 @@
 const cartService = require('../services/cart.service');
+const { sendSuccess } = require('../utils/response');
 
 function contextFor(req, statusCode, message) {
   return {
@@ -10,15 +11,13 @@ function contextFor(req, statusCode, message) {
 }
 
 function send(res, context, data) {
-  res
-    .status(context.statusCode)
-    .json({ success: true, message: context.message, data });
+  return sendSuccess(res, { status: context.statusCode, message: context.message, data });
 }
 
 class CartController {
   async get(req, res) {
     const data = await cartService.get(req.user.id);
-    res.json({ success: true, message: 'Carrito obtenido correctamente', data });
+    return sendSuccess(res, { message: 'Carrito obtenido correctamente', data });
   }
 
   async addItem(req, res) {

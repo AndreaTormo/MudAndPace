@@ -12,6 +12,7 @@ const profileSchema = new mongoose.Schema(
     firstName: { type: String, trim: true, maxlength: 80, default: '' },
     lastName: { type: String, trim: true, maxlength: 80, default: '' },
     phone: { type: String, trim: true, maxlength: 40, default: '' },
+    whatsappPhone: { type: String, trim: true, maxlength: 40, default: '' },
     avatarUrl: { type: String, trim: true, maxlength: 500, default: '' },
     city: { type: String, trim: true, maxlength: 120, default: '' },
     country: { type: String, trim: true, maxlength: 120, default: '' },

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { AdminProfile } from '../../../../core/models/auth.model';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { AdminProfile, UserRole } from '../../../../core/models/auth.model';
 import { UserAvatar } from '../../../../shared/components/user-avatar/user-avatar';
 import { formatDate } from '../../../../shared/utils/format.util';
 import {
@@ -64,11 +64,85 @@ import {
           <span class="badge badge-inactive">Perfil sin completar</span>
         }
       </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+        @if (editingRole()) {
+          <select
+            class="input-field py-1 text-xs"
+            [value]="roleValue()"
+            [disabled]="busy()"
+            (change)="onRoleChange($event)"
+            aria-label="Rol del usuario"
+          >
+            <option value="USER">USER</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        } @else {
+          <button
+            type="button"
+            class="icon-button disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="busy()"
+            [attr.aria-label]="'Editar rol de ' + profile().user.name"
+            title="Editar rol"
+            (click)="editRole()"
+          >
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+            </svg>
+          </button>
+        }
+        <button
+          type="button"
+          class="button-secondary text-xs"
+          [disabled]="busy()"
+          (click)="toggleActivation()"
+        >
+          {{ profile().user.isActive ? 'Desactivar' : 'Activar' }}
+        </button>
+        <button
+          type="button"
+          class="icon-button icon-button-danger disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="busy()"
+          (click)="requestDelete()"
+          [attr.aria-label]="'Eliminar usuario ' + profile().user.name"
+          title="Eliminar"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18" />
+            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+        </button>
+      </div>
     </div>
   `
 })
 export class AdminProfileRow {
   readonly profile = input.required<AdminProfile>();
+  readonly busy = input(false);
+  readonly roleChange = output<UserRole>();
+  readonly activationChange = output<boolean>();
+  readonly deleteRequest = output<void>();
 
   protected readonly formatDate = formatDate;
   protected readonly displayName = computed(() => profileDisplayName(this.profile()));
@@ -82,7 +156,31 @@ export class AdminProfileRow {
   protected readonly emailLabel = computed(() => profileEmailLabel(this.profile()));
   protected readonly emailClass = computed(() => profileEmailClass(this.profile()));
   protected readonly phone = computed(() => this.profile().profile?.phone?.trim() || '—');
+  protected readonly editingRole = signal(false);
   protected readonly birthDate = computed(() =>
     formatDate(this.profile().profile?.birthDate ?? undefined)
   );
+  protected readonly roleValue = computed<UserRole>(() =>
+    this.profile().user.role ?? (this.profile().user.canManage ? 'ADMIN' : 'USER')
+  );
+
+  protected editRole(): void {
+    this.editingRole.set(true);
+  }
+
+  protected onRoleChange(event: Event): void {
+    const role = (event.target as HTMLSelectElement).value as UserRole;
+    this.editingRole.set(false);
+    if (role !== this.roleValue()) {
+      this.roleChange.emit(role);
+    }
+  }
+
+  protected toggleActivation(): void {
+    this.activationChange.emit(!this.profile().user.isActive);
+  }
+
+  protected requestDelete(): void {
+    this.deleteRequest.emit();
+  }
 }

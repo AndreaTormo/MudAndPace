@@ -34,10 +34,4 @@ const checkoutSchema = z
   })
   .strict();
 
-const checkoutConfirmSchema = z
-  .object({
-    orderId: objectIdSchema
-  })
-  .strict();
-
-module.exports = { checkoutSchema, checkoutConfirmSchema, participantSchema };
+module.exports = { checkoutSchema, participantSchema };

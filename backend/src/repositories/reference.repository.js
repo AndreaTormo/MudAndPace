@@ -3,6 +3,26 @@ const Host = require('../models/host.model');
 const Location = require('../models/location.model');
 const Event = require('../models/event.model');
 
+const MODELS = {
+  categories: Category,
+  hosts: Host,
+  locations: Location
+};
+
+const EVENT_FIELDS = {
+  categories: 'categoryId',
+  hosts: 'hostId',
+  locations: 'locationId'
+};
+
+function modelFor(kind) {
+  const model = MODELS[kind];
+  if (!model) {
+    throw new Error(`Tipo de referencia no válido: ${kind}`);
+  }
+  return model;
+}
+
 class ReferenceRepository {
   async findCategories(filters = {}) {
     return Category.find(filters).select('name slug').sort({ name: 1 });
@@ -58,6 +78,63 @@ class ReferenceRepository {
       Event.countDocuments({ locationId: id, deleted_at: null, isActive: true })
     ]);
     return total === 0 || active > 0;
+  }
+
+  async findAllByKind(kind) {
+    return modelFor(kind).find({ deleted_at: null }).sort({ name: 1 });
+  }
+
+  async findById(kind, id, { includeDeleted = false } = {}) {
+    const query = { _id: id };
+    if (!includeDeleted) query.deleted_at = null;
+    return modelFor(kind).findOne(query);
+  }
+
+  async findDeletedById(kind, id) {
+    return modelFor(kind).findOne({ _id: id, deleted_at: { $ne: null } });
+  }
+
+  async slugExists(kind, slug, excludeId = null) {
+    const query = { slug, deleted_at: null };
+    if (excludeId) query._id = { $ne: excludeId };
+    return Boolean(await modelFor(kind).exists(query));
+  }
+
+  async create(kind, data) {
+    return modelFor(kind).create(data);
+  }
+
+  async updateById(kind, id, data) {
+    return modelFor(kind).findOneAndUpdate(
+      { _id: id, deleted_at: null },
+      { $set: data },
+      { new: true, runValidators: true }
+    );
+  }
+
+  async countEventsByReference(kind, id) {
+    const field = EVENT_FIELDS[kind];
+    return Event.countDocuments({ [field]: id });
+  }
+
+  async softDeleteById(kind, id) {
+    return modelFor(kind).findOneAndUpdate(
+      { _id: id, deleted_at: null },
+      { $set: { deleted_at: new Date(), isActive: false, status: 'inactive' } },
+      { new: true }
+    );
+  }
+
+  async restoreById(kind, id) {
+    return modelFor(kind).findOneAndUpdate(
+      { _id: id, deleted_at: { $ne: null } },
+      { $set: { deleted_at: null, isActive: true, status: 'active' } },
+      { new: true }
+    );
+  }
+
+  async hardDeleteById(kind, id) {
+    return modelFor(kind).findOneAndDelete({ _id: id });
   }
 }
 

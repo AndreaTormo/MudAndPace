@@ -1,10 +1,10 @@
 const paymentStripeService = require('../services/payment_stripe.service');
+const { sendSuccess } = require('../utils/response');
 
 class PaymentStripeController {
   async createIntent(req, res) {
     const data = await paymentStripeService.createPaymentIntent(req.user, req.params.orderId);
-    res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: 'PaymentIntent listo para el pago',
       data
     });
@@ -21,8 +21,7 @@ class PaymentStripeController {
       context
     );
 
-    res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: 'Pago confirmado correctamente',
       data
     });
@@ -31,7 +30,7 @@ class PaymentStripeController {
   async stripeWebhook(req, res) {
     const signature = req.get('Stripe-Signature');
     const data = await paymentStripeService.handleStripeWebhook(req.body, signature);
-    res.status(200).json({ success: true, data });
+    return sendSuccess(res, { message: 'Webhook recibido correctamente', data });
   }
 }
 

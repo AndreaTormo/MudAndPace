@@ -4,18 +4,19 @@ const controller = require('../controllers/payment_stripe.controller');
 const authenticate = require('../middlewares/authenticate.middleware');
 const authorize = require('../middlewares/authorize.middleware');
 const validate = require('../middlewares/validate.middleware');
+const { sendError } = require('../utils/response');
 const idempotency = require('../middlewares/idempotency.middleware');
 const { orderIdParamsSchema } = require('../validators/payment_stripe.validator');
 
 const router = express.Router();
 
 function tooManyRequests(req, res) {
-  return res.status(429).json({
-    error: {
-      code: 'TOO_MANY_REQUESTS',
-      message: 'Demasiadas peticiones de pago. Inténtalo de nuevo más tarde.'
-    }
-  });
+  return sendError(
+    res,
+    429,
+    'TOO_MANY_REQUESTS',
+    'Demasiadas peticiones de pago. Inténtalo de nuevo más tarde.'
+  );
 }
 
 const paymentLimiter = rateLimit({

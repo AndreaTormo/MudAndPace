@@ -13,11 +13,13 @@ export interface UserProfile {
 }
 
 export type UserStatus = 'active' | 'inactive' | 'blocked';
+export type UserRole = 'USER' | 'ADMIN';
 
 export interface AuthUser {
   _id: string;
   name: string;
   email: string;
+  role?: UserRole;
   canManage?: boolean;
   status?: UserStatus;
   isActive: boolean;
@@ -57,7 +59,11 @@ export interface RegisterPayload {
 }
 
 export interface UpdateUserPayload {
-  name: string;
+  name?: string;
+  email?: string;
+  role?: UserRole;
+  status?: UserStatus;
+  isActive?: boolean;
 }
 
 export interface UpdateProfilePayload {

@@ -34,6 +34,7 @@ const CODE_MESSAGES: Record<string, string> = {
   PAYMENT_NOT_FOUND: 'No se ha encontrado el pago solicitado.',
   BOOKING_NOT_FOUND: 'No se ha encontrado la reserva solicitada.',
   TRANSACTIONS_REQUIRED: 'Las transacciones de MongoDB son obligatorias para esta operación.',
+  REFRESH_TOKEN_REUSED: 'La sesión ya no es válida. Vuelve a iniciar sesión.',
   USER_NOT_ACTIVE: 'Tu cuenta de usuario no está activa para realizar reservas.',
   EVENT_NOT_COMMENTABLE: 'El evento no admite comentarios en este momento.',
   RATING_UNAUTHENTICATED: 'Debes iniciar sesión para valorar esta salida.',
@@ -63,13 +64,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         message = 'No se puede conectar con el servidor. Comprueba que la API está en marcha.';
       } else {
         const body = error.error as ApiErrorBody | null | undefined;
-        const apiMessage = body?.error?.message;
-        const apiCode = body?.error?.code;
+        const apiError = body?.success === false ? body.error : undefined;
+        const apiMessage = body?.success === false ? body.message : undefined;
+        const apiCode = apiError?.code;
         const baseMessage = (apiCode && CODE_MESSAGES[apiCode]) || apiMessage;
 
         if (error.status === 400) {
           message = baseMessage ?? 'La solicitud no es válida.';
-          const details = body?.error?.details;
+          const details = apiError?.details;
           if (Array.isArray(details) && details.length > 0) {
             const lines = details
               .slice(0, 8)

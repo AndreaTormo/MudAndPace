@@ -60,11 +60,20 @@ import { AuthStore } from '../../../core/stores/auth.store';
             <ul class="space-y-1">
               <li>
                 <a
+                  routerLink="/departures"
+                  routerLinkActive="bg-brand/10 text-brand ring-1 ring-brand/20"
+                  class="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+                >
+                  Salidas
+                </a>
+              </li>
+              <li>
+                <a
                   routerLink="/admin/profiles"
                   routerLinkActive="bg-brand/10 text-brand ring-1 ring-brand/20"
                   class="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
                 >
-                  Perfiles de usuarios
+                  Usuarios y perfiles
                 </a>
               </li>
               <li>

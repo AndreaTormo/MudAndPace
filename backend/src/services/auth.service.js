@@ -4,12 +4,12 @@ const userRepository = require('../repositories/user.repository');
 const profileRepository = require('../repositories/profile.repository');
 const accessTokenRepository = require('../repositories/access.token.repository');
 const refreshTokenRepository = require('../repositories/refresh.token.repository');
+const agentInternal = require('./agentInternal.service');
 const { AppError, normalizeAppError } = require('../utils/appError');
 const {
   signAccessToken,
   signRefreshToken,
   verifyAccessTokenAllowExpired,
-  verifyRefreshToken,
   verifyRefreshTokenAllowExpired,
   hashToken,
   normalizeRole
@@ -17,8 +17,28 @@ const {
 const { toPublicUser } = require('../utils/publicUser');
 const { validateService } = require('../utils/validation');
 const { comparePassword } = require('../utils/passwrd');
-const { loginSchema } = require('../validators/auth.validator');
+const {
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  verifyLoginOtpSchema
+} = require('../validators/auth.validator');
 const { roleValues } = require('../validators/user.validator');
+
+const RESET_GENERIC_MESSAGE =
+  'Si el correo existe, recibirás un código para restablecer la contraseña.';
+
+async function revokeReusedRefreshFamily(session) {
+  console.warn('Refresh token reuse detected', {
+    userId: String(session.userId),
+    familyId: session.familyId,
+    tokenId: session.jti
+  });
+  await Promise.all([
+    refreshTokenRepository.revokeFamily(session.familyId),
+    accessTokenRepository.deleteByFamily(session.familyId)
+  ]);
+}
 
 class AuthService {
   async authenticateCredentials(data) {
@@ -48,9 +68,7 @@ class AuthService {
     };
   }
 
-  async issueAccessToken(user, familyId, meta = {}) {
-    const access = signAccessToken(user);
-
+  async persistAccessToken(user, access, familyId, meta = {}) {
     await accessTokenRepository.create({
       userId: user._id,
       jti: access.jti,
@@ -61,6 +79,10 @@ class AuthService {
     });
 
     return access;
+  }
+
+  async issueAccessToken(user, familyId, meta = {}) {
+    return this.persistAccessToken(user, signAccessToken(user), familyId, meta);
   }
 
   async issueRefreshToken(user, familyId, meta = {}) {
@@ -92,34 +114,86 @@ class AuthService {
     };
   }
 
-  async login(data, meta = {}) {
-    try {
-      const { user, profile } = await this.authenticateCredentials(data);
-      const role = normalizeRole(user.role);
+  async buildSession(user, profile, meta = {}) {
+    const role = normalizeRole(user.role);
 
-      if (role === 'USER') {
-        const tokens = await this.issueTokens(user, meta);
-
-        return {
-          ...tokens,
-          role: 'USER',
-          user: toPublicUser(user, profile)
-        };
-      }
-
-      if (role !== 'ADMIN') {
-        throw new AppError('Este acceso es solo para administradores', 403, 'INVALID_ROLE');
-      }
-
-      const familyId = crypto.randomUUID();
-      const refresh = await this.issueRefreshToken(user, familyId, meta);
+    if (role === 'USER') {
+      const tokens = await this.issueTokens(user, meta);
 
       return {
-        refreshToken: refresh.token,
-        refreshExpiresAt: refresh.expiresAt,
-        role: 'ADMIN',
+        ...tokens,
+        role: 'USER',
         user: toPublicUser(user, profile)
       };
+    }
+
+    const familyId = crypto.randomUUID();
+    const refresh = await this.issueRefreshToken(user, familyId, meta);
+
+    return {
+      refreshToken: refresh.token,
+      refreshExpiresAt: refresh.expiresAt,
+      role: 'ADMIN',
+      user: toPublicUser(user, profile)
+    };
+  }
+
+  registerLoginSuccessSafely(user, meta = {}) {
+    void agentInternal
+      .registerLoginSuccess({ email: user.email, ip: meta.ip })
+      .catch((error) =>
+        console.error('No se pudo reiniciar el contador de intentos en la IA:', error.message)
+      );
+  }
+
+  async handleLoginFailure(data, meta, error) {
+    if (!(error instanceof AppError) || error.code !== 'INVALID_CREDENTIALS') {
+      return null;
+    }
+
+    try {
+      const result = await agentInternal.registerLoginFailure({
+        email: data.email,
+        ip: meta.ip,
+        userAgent: meta.userAgent
+      });
+
+      if (!result?.otpRequired) {
+        return null;
+      }
+
+      return {
+        otpRequired: true,
+        challengeToken: result.challengeToken,
+        expiresAt: result.expiresAt,
+        delivery: result.delivery,
+        ...(result.notice ? { notice: result.notice } : {}),
+        ...(result.retryAfter ? { retryAfter: result.retryAfter } : {})
+      };
+    } catch (agentError) {
+      console.error('No se pudo registrar el intento fallido en la IA:', agentError.message);
+      return null;
+    }
+  }
+
+  async login(data, meta = {}) {
+    try {
+      let credentials;
+
+      try {
+        credentials = await this.authenticateCredentials(data);
+      } catch (error) {
+        const challenge = await this.handleLoginFailure(data, meta, error);
+        if (challenge) {
+          return challenge;
+        }
+        throw error;
+      }
+
+      const { user, profile } = credentials;
+      this.registerLoginSuccessSafely(user, meta);
+
+      return this.buildSession(user, profile, meta);
     } catch (error) {
       throw normalizeAppError(error);
     }
@@ -127,17 +201,78 @@ class AuthService {
 
   async loginUser(data, meta = {}) {
     try {
-      const { user, profile } = await this.authenticateCredentials(data);
+      let credentials;
+
+      try {
+        credentials = await this.authenticateCredentials(data);
+      } catch (error) {
+        const challenge = await this.handleLoginFailure(data, meta, error);
+        if (challenge) {
+          return challenge;
+        }
+        throw error;
+      }
+
+      const { user, profile } = credentials;
 
       if (normalizeRole(user.role) !== 'USER') {
         throw new AppError('Este acceso es solo para usuarios', 403, 'INVALID_ROLE');
       }
 
-      const tokens = await this.issueTokens(user, meta);
+      this.registerLoginSuccessSafely(user, meta);
+
+      return this.buildSession(user, profile, meta);
+    } catch (error) {
+      throw normalizeAppError(error);
+    }
+  }
+
+  async verifyLoginOtp(challengeToken, code, meta = {}) {
+    try {
+      const input = validateService(verifyLoginOtpSchema, { challengeToken, code });
+      const result = await agentInternal.verifyLoginOtp({ ...input, ip: meta.ip });
+
+      if (!result?.userId) {
+        throw new AppError('El código no es válido o ha caducado', 401, 'INVALID_OR_EXPIRED_CODE');
+      }
+
+      const user = await userRepository.findById(result.userId);
+
+      if (!user || !user.isActive || user.deleted_at || user.status === 'blocked') {
+        throw new AppError('Authentication required', 401, 'AUTHENTICATION_REQUIRED');
+      }
+
+      if (!roleValues.includes(user.role)) {
+        throw new AppError('El rol del usuario no es válido', 403, 'INVALID_ROLE');
+      }
+
+      const profile = await profileRepository.findByUserId(user._id);
+
+      return this.buildSession(user, profile, meta);
+    } catch (error) {
+      throw normalizeAppError(error);
+    }
+  }
+
+  async forgotPassword(email) {
+    const input = validateService(forgotPasswordSchema, { email });
+
+    try {
+      await agentInternal.requestPasswordReset(input);
+    } catch (error) {
+      console.error('No se pudo solicitar el reset de contraseña en la IA:', error.message);
+    }
+
+    return { message: RESET_GENERIC_MESSAGE };
+  }
+
+  async resetPassword(email, code, password) {
+    try {
+      const input = validateService(resetPasswordSchema, { email, code, password });
+      const result = await agentInternal.resetPassword(input);
 
       return {
-        ...tokens,
-        user: toPublicUser(user, profile)
+        message: result?.message || 'Contraseña actualizada correctamente.'
       };
     } catch (error) {
       throw normalizeAppError(error);
@@ -151,18 +286,33 @@ class AuthService {
       }
 
       const token = refreshToken.trim();
-      const payload = verifyRefreshToken(token);
+      const payload = verifyRefreshTokenAllowExpired(token);
 
       if (!payload.sub || !mongoose.isValidObjectId(payload.sub) || !payload.jti) {
         throw new AppError('Authentication required', 401, 'AUTHENTICATION_REQUIRED');
       }
 
-      const refreshSession = await refreshTokenRepository.findActiveByJti(
+      const refreshSession = await refreshTokenRepository.findByJti(
         payload.jti,
         hashToken(token)
       );
       if (!refreshSession || String(refreshSession.userId) !== String(payload.sub)) {
+        if (Number.isFinite(payload.exp) && payload.exp * 1000 <= Date.now()) {
+          throw new AppError('Token expired', 401, 'TOKEN_EXPIRED');
+        }
         throw new AppError('Invalid token', 401, 'INVALID_TOKEN');
+      }
+
+      if (refreshSession.revokedAt) {
+        await revokeReusedRefreshFamily(refreshSession);
+        throw new AppError('Refresh token reused', 401, 'REFRESH_TOKEN_REUSED');
+      }
+
+      if (
+        (Number.isFinite(payload.exp) && payload.exp * 1000 <= Date.now()) ||
+        new Date(refreshSession.expiresAt).getTime() <= Date.now()
+      ) {
+        throw new AppError('Token expired', 401, 'TOKEN_EXPIRED');
       }
 
       const user = await userRepository.findById(payload.sub);
@@ -178,14 +328,62 @@ class AuthService {
         throw new AppError('Invalid token', 401, 'INVALID_TOKEN');
       }
 
-      await accessTokenRepository.deleteByFamily(refreshSession.familyId);
-      const access = await this.issueAccessToken(user, refreshSession.familyId, meta);
+      const nextRefresh = await this.issueRefreshToken(user, refreshSession.familyId, meta);
+      const access = signAccessToken(user);
+      try {
+        await this.persistAccessToken(user, access, refreshSession.familyId, meta);
+      } catch (error) {
+        await Promise.all([
+          refreshTokenRepository.deleteByJti(nextRefresh.jti),
+          accessTokenRepository.deleteByJti(access.jti)
+        ]);
+        throw error;
+      }
+
+      let rotated;
+      try {
+        rotated = await refreshTokenRepository.rotateByJti(
+          refreshSession.jti,
+          nextRefresh.jti
+        );
+      } catch (error) {
+        await Promise.all([
+          refreshTokenRepository.deleteByJti(nextRefresh.jti),
+          accessTokenRepository.deleteByJti(access.jti)
+        ]);
+        throw error;
+      }
+
+      if (!rotated) {
+        await revokeReusedRefreshFamily(refreshSession);
+        throw new AppError('Refresh token reused', 401, 'REFRESH_TOKEN_REUSED');
+      }
+
+      try {
+        await refreshTokenRepository.extendFamilyExpiry(
+          refreshSession.familyId,
+          new Date(nextRefresh.expiresAt)
+        );
+      } catch (error) {
+        await Promise.all([
+          refreshTokenRepository.revokeFamily(refreshSession.familyId),
+          accessTokenRepository.deleteByFamily(refreshSession.familyId)
+        ]);
+        throw error;
+      }
+
+      await accessTokenRepository.deleteByFamilyExcept(
+        refreshSession.familyId,
+        access.jti
+      );
       const profile = await profileRepository.findByUserId(user._id);
 
       return {
         accessToken: access.token,
+        refreshToken: nextRefresh.token,
         expiresAt: access.expiresAt,
-        refreshExpiresAt: new Date(refreshSession.expiresAt).toISOString(),
+        refreshExpiresAt: new Date(nextRefresh.expiresAt).toISOString(),
+        role: normalizeRole(user.role),
         user: toPublicUser(user, profile)
       };
     } catch (error) {

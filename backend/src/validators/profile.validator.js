@@ -18,10 +18,21 @@ const avatarUrlSchema = z.preprocess(
     .optional()
 );
 
+const whatsappPhoneSchema = z.preprocess(
+  emptyToUndefined,
+  z
+    .union([
+      z.literal(''),
+      z.string().trim().regex(/^\+[1-9]\d{7,14}$/, 'El número de WhatsApp debe estar en formato E.164')
+    ])
+    .optional()
+);
+
 const profileFields = {
   firstName: z.string().trim().max(80).optional(),
   lastName: z.string().trim().max(80).optional(),
   phone: z.string().trim().max(40).optional(),
+  whatsappPhone: whatsappPhoneSchema,
   avatarUrl: avatarUrlSchema,
   city: z.string().trim().max(120).optional(),
   country: z.string().trim().max(120).optional(),

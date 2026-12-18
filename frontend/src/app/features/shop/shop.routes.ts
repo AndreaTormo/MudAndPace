@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
+import { authGuard } from '../../core/guards/auth.guard';
 
 export const SHOP_ROUTES: Routes = [
   {
     path: 'cart',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/shop-cart/shop-cart').then((m) => m.ShopCart)
   },

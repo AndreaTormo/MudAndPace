@@ -4,10 +4,12 @@ const cartItemRepository = require('../repositories/cartItem.repository');
 const idempotencyKeyRepository = require('../repositories/idempotencyKey.repository');
 const departureService = require('./departure.service');
 const { AppError, normalizeAppError } = require('../utils/appError');
+const { successBody } = require('../utils/response');
 const { validateService } = require('../utils/validation');
 const { objectIdSchema } = require('../validators/departure.validator');
 const { updateCartItemSchema } = require('../validators/cart.validator');
 const { resolveVariantName } = require('../utils/variant.util');
+const { runTransactionWithRetry } = require('../utils/transaction.util');
 
 function validateUserId(rawId) {
   const parsed = objectIdSchema.safeParse(rawId);
@@ -108,26 +110,6 @@ function serializeCart(cart, items) {
   };
 }
 
-function isTransactionUnsupported(error) {
-  const message = [error?.message, error?.errmsg, error?.codeName].filter(Boolean).join(' ');
-  return (
-    String(error?.code) === '20' &&
-    /Transaction numbers are only allowed on a replica set member or mongos/i.test(message)
-  );
-}
-
-async function runInTransaction(work) {
-  const session = await mongoose.startSession();
-  try {
-    return await session.withTransaction(async () => work(session));
-  } catch (error) {
-    if (!isTransactionUnsupported(error)) throw error;
-    return await work(undefined);
-  } finally {
-    await session.endSession();
-  }
-}
-
 async function persistIdempotency(context, userId, statusCode, body, resultVersion, session) {
   if (!context?.idempotency?.key) return;
 
@@ -148,11 +130,10 @@ async function persistIdempotency(context, userId, statusCode, body, resultVersi
 }
 
 function responseBody(context, data) {
-  return {
-    success: true,
+  return successBody({
     message: context?.message ?? 'Carrito actualizado correctamente',
     data
-  };
+  });
 }
 
 class CartService {
@@ -173,7 +154,7 @@ class CartService {
       const expectedVersion = requireExpectedVersion(context);
       const departureId = validateService(objectIdSchema, rawDepartureId);
 
-      return await runInTransaction(async (session) => {
+      return await runTransactionWithRetry(async (session) => {
         const cart = await cartRepository.getOrCreateByUserId(userId, session);
         assertVersion(cart, expectedVersion);
 
@@ -233,7 +214,7 @@ class CartService {
       const itemId = validateItemId(rawItemId);
       const { quantity } = validateService(updateCartItemSchema, { quantity: rawQuantity });
 
-      return await runInTransaction(async (session) => {
+      return await runTransactionWithRetry(async (session) => {
         const cart = await cartRepository.getOrCreateByUserId(userId, session);
         assertVersion(cart, expectedVersion);
 
@@ -284,7 +265,7 @@ class CartService {
       const expectedVersion = requireExpectedVersion(context);
       const itemId = validateItemId(rawItemId);
 
-      return await runInTransaction(async (session) => {
+      return await runTransactionWithRetry(async (session) => {
         const cart = await cartRepository.getOrCreateByUserId(userId, session);
         assertVersion(cart, expectedVersion);
 
@@ -320,7 +301,7 @@ class CartService {
       const userId = validateUserId(rawUserId);
       const expectedVersion = requireExpectedVersion(context);
 
-      return await runInTransaction(async (session) => {
+      return await runTransactionWithRetry(async (session) => {
         const cart = await cartRepository.getOrCreateByUserId(userId, session);
         assertVersion(cart, expectedVersion);
 

@@ -1,8 +1,10 @@
 const { AppError } = require('../utils/appError');
 const agentIaRepository = require('../repositories/agent_ia_repository');
-
-const MAX_MESSAGE_LENGTH = 1000;
-const MAX_HISTORY = 10;
+const {
+  MAX_MESSAGE_LENGTH,
+  MAX_HISTORY_ITEMS,
+  MAX_HISTORY_LENGTH
+} = require('../validators/agent_ia.validator');
 
 const SYSTEM_PROMPT = `Eres el asistente virtual de MudAndPace, una aplicación web de eventos y rutas de trail running.
 Ayudas a los usuarios con: elegir eventos o rutas según nivel, distancia y desnivel, modalidades, material y calzado, preparación física, alimentación e hidratación, seguridad en montaña, alojamiento y transporte.
@@ -15,7 +17,7 @@ Normas:
 const sanitizeHistory = (history) => {
   if (!Array.isArray(history)) return [];
 
-  return history
+  const cleaned = history
     .filter(
       (m) =>
         m &&
@@ -23,8 +25,21 @@ const sanitizeHistory = (history) => {
         typeof m.content === 'string' &&
         m.content.trim() !== ''
     )
-    .slice(-MAX_HISTORY)
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_LENGTH) }));
+
+  const result = [];
+  let totalLength = 0;
+
+  for (let index = cleaned.length - 1; index >= 0; index -= 1) {
+    const item = cleaned[index];
+    if (result.length >= MAX_HISTORY_ITEMS || totalLength + item.content.length > MAX_HISTORY_LENGTH) {
+      break;
+    }
+    result.unshift(item);
+    totalLength += item.content.length;
+  }
+
+  return result;
 };
 
 const agentIaService = {

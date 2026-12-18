@@ -6,7 +6,7 @@ class RefreshTokenRepository {
   }
 
   async findActiveByJti(jti, tokenHash) {
-    const query = { jti, expiresAt: { $gt: new Date() } };
+    const query = { jti, revokedAt: null, expiresAt: { $gt: new Date() } };
     if (tokenHash) query.tokenHash = tokenHash;
     return RefreshToken.findOne(query).select('+tokenHash');
   }
@@ -19,6 +19,26 @@ class RefreshTokenRepository {
 
   async findByUserId(userId) {
     return RefreshToken.find({ userId }).sort({ created_At: -1 });
+  }
+
+  async rotateByJti(jti, replacedByJti) {
+    return RefreshToken.findOneAndUpdate(
+      { jti, revokedAt: null, expiresAt: { $gt: new Date() } },
+      { $set: { revokedAt: new Date(), replacedByJti } },
+      { new: true }
+    );
+  }
+
+  async revokeFamily(familyId) {
+    if (!familyId) return { modifiedCount: 0 };
+    return RefreshToken.updateMany(
+      { familyId, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+  }
+
+  async extendFamilyExpiry(familyId, expiresAt) {
+    return RefreshToken.updateMany({ familyId }, { $set: { expiresAt } });
   }
 
   async deleteByJti(jti) {

@@ -39,10 +39,15 @@ type UnavailableOption<T> = T & { unavailable?: boolean };
     <form
       [formGroup]="form"
       (ngSubmit)="submit()"
-      class="space-y-8 rounded-2xl border border-gray-200 bg-surface/80 backdrop-blur-sm p-6"
+      class="space-y-6"
     >
-      <section class="space-y-4">
-        <h2 class="text-base font-semibold text-gray-900">Datos generales</h2>
+      <section class="space-y-5 rounded-2xl border border-gray-200 bg-surface/80 p-5 shadow-sm backdrop-blur-sm sm:p-6">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Datos básicos</h2>
+          <p class="mt-0.5 text-sm text-gray-500">
+            Define el nombre y la descripción pública del evento.
+          </p>
+        </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="sm:col-span-2">
             <label class="form-label" for="name">Nombre *</label>
@@ -78,9 +83,82 @@ type UnavailableOption<T> = T & { unavailable?: boolean };
         </div>
       </section>
 
-      <section class="space-y-4">
-        <h2 class="text-base font-semibold text-gray-900">Organización y clasificación</h2>
-        <div class="grid gap-4 sm:grid-cols-3">
+      <section class="space-y-5 rounded-2xl border border-gray-200 bg-surface/80 p-5 shadow-sm backdrop-blur-sm sm:p-6">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Fecha y lugar</h2>
+          <p class="mt-0.5 text-sm text-gray-500">
+            Indica cuándo y dónde se celebra el evento.
+          </p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          @if (mode() === 'create') {
+            <div>
+              <label class="form-label" for="startDate">Inicio *</label>
+              <input
+                id="startDate"
+                type="date"
+                class="form-input"
+                formControlName="startDate"
+                [attr.aria-invalid]="errorFor('startDate') ? true : null"
+                [attr.aria-describedby]="errorFor('startDate') ? 'startDate-error' : null"
+              />
+              @if (errorFor('startDate'); as message) {
+                <p id="startDate-error" class="form-error" role="alert">{{ message }}</p>
+              }
+            </div>
+
+            <div>
+              <label class="form-label" for="endDate">Fin *</label>
+              <input
+                id="endDate"
+                type="date"
+                class="form-input"
+                formControlName="endDate"
+                [attr.aria-invalid]="errorFor('endDate') ? true : null"
+                [attr.aria-describedby]="errorFor('endDate') ? 'endDate-error' : null"
+              />
+              @if (errorFor('endDate'); as message) {
+                <p id="endDate-error" class="form-error" role="alert">{{ message }}</p>
+              }
+            </div>
+          }
+
+          <div class="sm:col-span-2">
+            <label class="form-label" for="locationId">Ubicación *</label>
+            <select
+              id="locationId"
+              class="form-input"
+              formControlName="locationId"
+              [attr.aria-invalid]="errorFor('locationId') ? true : null"
+              [attr.aria-describedby]="errorFor('locationId') ? 'locationId-error' : null"
+            >
+              <option value="">Selecciona…</option>
+              @for (option of locationOptions(); track option._id) {
+                <option [value]="option._id" [disabled]="option.unavailable === true">
+                  {{ option.name }}{{ option.unavailable ? ' (no disponible)' : '' }}
+                </option>
+              }
+            </select>
+            @if (errorFor('locationId'); as message) {
+              <p id="locationId-error" class="form-error" role="alert">{{ message }}</p>
+            }
+            @if (locationUnavailable()) {
+              <p class="mt-1 text-xs text-amber-600" role="status">
+                La ubicación actual ya no está disponible para nuevos eventos (sus eventos están inactivos o eliminados). Puedes conservarla en este evento.
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-5 rounded-2xl border border-gray-200 bg-surface/80 p-5 shadow-sm backdrop-blur-sm sm:p-6">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Categoría y organizador</h2>
+          <p class="mt-0.5 text-sm text-gray-500">
+            Asigna el organizador y la categoría del evento.
+          </p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
           @if (mode() === 'create') {
             <div>
               <label class="form-label" for="hostId">Organizador *</label>
@@ -127,70 +205,17 @@ type UnavailableOption<T> = T & { unavailable?: boolean };
               </p>
             }
           </div>
-
-          <div>
-            <label class="form-label" for="locationId">Ubicación *</label>
-            <select
-              id="locationId"
-              class="form-input"
-              formControlName="locationId"
-              [attr.aria-invalid]="errorFor('locationId') ? true : null"
-              [attr.aria-describedby]="errorFor('locationId') ? 'locationId-error' : null"
-            >
-              <option value="">Selecciona…</option>
-              @for (option of locationOptions(); track option._id) {
-                <option [value]="option._id" [disabled]="option.unavailable === true">
-                  {{ option.name }}{{ option.unavailable ? ' (no disponible)' : '' }}
-                </option>
-              }
-            </select>
-            @if (errorFor('locationId'); as message) {
-              <p id="locationId-error" class="form-error" role="alert">{{ message }}</p>
-            }
-            @if (locationUnavailable()) {
-              <p class="mt-1 text-xs text-amber-600" role="status">
-                La ubicación actual ya no está disponible para nuevos eventos (sus eventos están inactivos o eliminados). Puedes conservarla en este evento.
-              </p>
-            }
-          </div>
         </div>
       </section>
 
-      <section class="space-y-4">
-        <h2 class="text-base font-semibold text-gray-900">Fechas y métricas</h2>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          @if (mode() === 'create') {
-            <div>
-              <label class="form-label" for="startDate">Inicio *</label>
-              <input
-                id="startDate"
-                type="date"
-                class="form-input"
-                formControlName="startDate"
-                [attr.aria-invalid]="errorFor('startDate') ? true : null"
-                [attr.aria-describedby]="errorFor('startDate') ? 'startDate-error' : null"
-              />
-              @if (errorFor('startDate'); as message) {
-                <p id="startDate-error" class="form-error" role="alert">{{ message }}</p>
-              }
-            </div>
-
-            <div>
-              <label class="form-label" for="endDate">Fin *</label>
-              <input
-                id="endDate"
-                type="date"
-                class="form-input"
-                formControlName="endDate"
-                [attr.aria-invalid]="errorFor('endDate') ? true : null"
-                [attr.aria-describedby]="errorFor('endDate') ? 'endDate-error' : null"
-              />
-              @if (errorFor('endDate'); as message) {
-                <p id="endDate-error" class="form-error" role="alert">{{ message }}</p>
-              }
-            </div>
-          }
-
+      <section class="space-y-5 rounded-2xl border border-gray-200 bg-surface/80 p-5 shadow-sm backdrop-blur-sm sm:p-6">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Distancias y métricas</h2>
+          <p class="mt-0.5 text-sm text-gray-500">
+            Configura las cifras principales y el estado de publicación del evento.
+          </p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label class="form-label" for="distanceKm">Distancia (km) *</label>
             <input
@@ -248,19 +273,21 @@ type UnavailableOption<T> = T & { unavailable?: boolean };
               </select>
             </div>
 
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input
-                type="checkbox"
-                formControlName="isActive"
-                class="h-4 w-4 rounded border-gray-300"
-              />
-              Evento activo (los inactivos se muestran en la lista y se pueden recuperar)
-            </label>
+            <div class="flex items-center sm:col-span-2 lg:col-span-3">
+              <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  formControlName="isActive"
+                  class="h-4 w-4 rounded border-gray-300"
+                />
+                Evento activo (los inactivos se muestran en la lista y se pueden recuperar)
+              </label>
+            </div>
           }
         </div>
       </section>
 
-      <section class="space-y-4" formArrayName="variants">
+      <section class="space-y-5 rounded-2xl border border-gray-200 bg-surface/80 p-5 shadow-sm backdrop-blur-sm sm:p-6" formArrayName="variants">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-semibold text-gray-900">Modalidades</h2>
@@ -286,7 +313,7 @@ type UnavailableOption<T> = T & { unavailable?: boolean };
         } @else {
           <div class="space-y-3">
             @for (variant of variants.controls; track variant; let i = $index) {
-              <div class="rounded-xl border border-gray-200 bg-surface p-4" [formGroupName]="i">
+              <div class="rounded-xl border border-gray-200 bg-surface/90 p-4" [formGroupName]="i">
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label class="form-label" [attr.for]="'variant-' + i + '-name'">Nombre *</label>
@@ -411,7 +438,7 @@ type UnavailableOption<T> = T & { unavailable?: boolean };
         }
       </section>
 
-      <div class="flex justify-end gap-3 border-t border-gray-100 pt-4">
+      <div class="flex flex-col-reverse justify-end gap-3 border-t border-gray-200 pt-2 sm:flex-row">
         <button type="button" class="button-secondary" (click)="cancelled.emit()">Cancelar</button>
         <button type="submit" class="button-primary" [disabled]="form.invalid">
           {{ event() ? 'Guardar cambios' : 'Crear evento' }}

@@ -22,7 +22,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
   template: `
     <header [class]="headerClass()">
       <nav
-        class="mx-auto grid h-16 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:h-20 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:px-8"
+        [class]="navClass()"
         aria-label="Navegación principal"
       >
         <div class="hidden items-center gap-1 lg:flex">
@@ -34,6 +34,13 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               [class]="navLinkClass()"
             >
               Eventos
+            </a>
+            <a
+              routerLink="/departures"
+              [routerLinkActive]="activeLinkClass()"
+              [class]="navLinkClass()"
+            >
+              Salidas
             </a>
           }
           <a
@@ -49,7 +56,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               [routerLinkActive]="activeLinkClass()"
               [class]="navLinkClass()"
             >
-              Perfiles
+              Usuarios
             </a>
           }
         </div>
@@ -59,10 +66,10 @@ import { UserAvatar } from '../user-avatar/user-avatar';
           [class]="logoClass()"
           aria-label="Mud and Pace, ir a la portada"
         >
-          <span class="inline-flex h-9 w-9 items-center justify-center" aria-hidden="true">
+          <span [class]="logoIconClass()" aria-hidden="true">
             <svg
               viewBox="0 0 32 32"
-              class="h-8 w-8"
+              [class]="logoGlyphClass()"
               fill="none"
               stroke="currentColor"
               stroke-width="2.5"
@@ -74,12 +81,12 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               <path d="M8 23.5h16" />
             </svg>
           </span>
-          <span class="whitespace-nowrap text-[1.05rem] font-bold tracking-[-0.02em]">
+          <span [class]="logoTextClass()">
             Mud and Pace
           </span>
         </a>
 
-        <div class="flex items-center justify-end gap-2">
+        <div [class]="actionsClass()">
           @if (isAdmin()) {
             <a
               routerLink="/events/create"
@@ -90,12 +97,22 @@ import { UserAvatar } from '../user-avatar/user-avatar';
             </a>
           }
 
+          @if (!isAuthenticated()) {
+            <a
+              routerLink="/auth/login"
+              [class]="navLinkClass()"
+              class="hidden sm:inline-flex"
+            >
+              Entrar
+            </a>
+          }
+
           <app-theme-toggle />
 
           @if (isAuthenticated() && !isAdmin()) {
             <button
               type="button"
-              [class]="cartButtonClass"
+              [class]="cartButtonClass()"
               (click)="cart.toggle()"
               [attr.aria-expanded]="cart.isOpen()"
               [attr.aria-label]="cart.count() > 0 ? 'Abrir carrito, ' + cart.count() + ' plazas' : 'Abrir carrito'"
@@ -133,7 +150,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
                   [name]="displayName()"
                   [avatarUrl]="user()?.profile?.avatarUrl ?? null"
                 />
-                <span class="hidden max-w-[7rem] truncate text-sm font-medium md:inline">
+                <span [class]="profileNameClass()">
                   {{ displayName() }}
                 </span>
                 <svg
@@ -180,11 +197,18 @@ import { UserAvatar } from '../user-avatar/user-avatar';
                   }
                   @if (isAdmin()) {
                     <a
+                      routerLink="/departures"
+                      class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+                      (click)="closeMenus()"
+                    >
+                      Salidas
+                    </a>
+                    <a
                       routerLink="/admin/profiles"
                       class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
                       (click)="closeMenus()"
                     >
-                      Perfiles de usuarios
+                      Usuarios y perfiles
                     </a>
                     <a
                       routerLink="/admin/comments"
@@ -317,6 +341,14 @@ import { UserAvatar } from '../user-avatar/user-avatar';
             >
               Eventos
             </a>
+            <a
+              routerLink="/departures"
+              routerLinkActive="bg-brand/10 text-brand"
+              class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="closeMenus()"
+            >
+              Salidas
+            </a>
           }
           <a
             routerLink="/shop/experiences"
@@ -333,7 +365,7 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
               (click)="closeMenus()"
             >
-              Perfiles de usuarios
+              Usuarios y perfiles
             </a>
             <a
               routerLink="/admin/comments"
@@ -368,31 +400,50 @@ import { UserAvatar } from '../user-avatar/user-avatar';
               Papelera de eventos
             </a>
           }
-          <a
-            routerLink="/profile"
-            routerLinkActive="bg-brand/10 text-brand"
-            class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
-            (click)="closeMenus()"
-          >
-            Mi perfil
-          </a>
-          @if (!isAdmin()) {
+          @if (isAuthenticated()) {
             <a
-              routerLink="/bookings"
+              routerLink="/profile"
               routerLinkActive="bg-brand/10 text-brand"
               class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
               (click)="closeMenus()"
             >
-              Mis reservas
+              Mi perfil
+            </a>
+            @if (!isAdmin()) {
+              <a
+                routerLink="/bookings"
+                routerLinkActive="bg-brand/10 text-brand"
+                class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+                (click)="closeMenus()"
+              >
+                Mis reservas
+              </a>
+            }
+            <button
+              type="button"
+              class="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+              (click)="logout()"
+            >
+              Cerrar sesión
+            </button>
+          } @else {
+            <a
+              routerLink="/auth/login"
+              routerLinkActive="bg-brand/10 text-brand"
+              class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="closeMenus()"
+            >
+              Iniciar sesión
+            </a>
+            <a
+              routerLink="/auth/register"
+              routerLinkActive="bg-brand/10 text-brand"
+              class="block rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100"
+              (click)="closeMenus()"
+            >
+              Crear cuenta
             </a>
           }
-          <button
-            type="button"
-            class="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
-            (click)="logout()"
-          >
-            Cerrar sesión
-          </button>
         </div>
       }
     </header>
@@ -404,6 +455,7 @@ export class Navbar {
   private readonly router = inject(Router);
 
   readonly overlay = input(false);
+  readonly compact = input(false);
 
   protected readonly menuOpen = signal(false);
   protected readonly profileMenuOpen = signal(false);
@@ -420,20 +472,34 @@ export class Navbar {
   protected readonly atTop = computed(() => this.overlay() && !this.scrolled());
 
   protected readonly headerClass = computed(() => {
+    const compact = this.compact() ? ' shop-header-compact' : '';
     if (!this.overlay()) {
-      return 'sticky top-0 z-40 border-b border-gray-200/80 bg-gray-50/90 backdrop-blur transition-colors duration-300 dark:border-line dark:bg-night2/95';
+      return `sticky top-0 z-40 border-b border-gray-200/80 bg-gray-50/90 backdrop-blur transition-colors duration-300 dark:border-line dark:bg-night2/95${compact}`;
     }
 
     return this.scrolled()
-      ? 'fixed inset-x-0 top-0 z-40 border-b border-[#D3CDBE] bg-cream/95 text-forest backdrop-blur transition-colors duration-300 dark:border-line dark:bg-[#1A2118]/95 dark:text-gray-900'
-      : 'nav-overlay-top fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#14220e]/80 via-[#14220e]/35 to-transparent text-cream transition-colors duration-300';
+      ? `fixed inset-x-0 top-0 z-40 border-b border-[#D3CDBE] bg-cream/95 text-forest backdrop-blur transition-colors duration-300 dark:border-line dark:bg-[#1A2118]/95 dark:text-gray-900${compact}`
+      : `nav-overlay-top fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#14220e]/80 via-[#14220e]/35 to-transparent text-cream transition-colors duration-300${compact}`;
   });
 
+  protected readonly navClass = computed(() =>
+    this.compact()
+      ? 'mx-auto grid h-14 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5 lg:grid-cols-[1fr_auto_1fr] lg:px-6'
+      : 'mx-auto grid h-16 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:h-20 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:px-8'
+  );
+
+  protected readonly actionsClass = computed(() =>
+    this.compact()
+      ? 'flex items-center justify-end gap-1.5'
+      : 'flex items-center justify-end gap-2'
+  );
+
   protected readonly navLinkClass = computed(() => {
+    const spacing = this.compact() ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
     if (this.atTop()) {
-      return 'rounded-full px-4 py-2 text-sm font-medium text-cream/90 transition-colors hover:bg-cream/10 hover:text-cream focus-visible:outline-cream';
+      return `rounded-full ${spacing} font-medium text-cream/90 transition-colors hover:bg-cream/10 hover:text-cream focus-visible:outline-cream`;
     }
-    return 'rounded-full px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900';
+    return `rounded-full ${spacing} font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900`;
   });
 
   protected readonly activeLinkClass = computed(() => {
@@ -444,14 +510,35 @@ export class Navbar {
   });
 
   protected readonly logoClass = computed(() => {
-    const base = 'font-display flex items-center gap-2.5 justify-self-start rounded-xl transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 lg:justify-self-center';
+    const gap = this.compact() ? 'gap-2' : 'gap-2.5';
+    const base = `font-display flex items-center ${gap} justify-self-start rounded-xl transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 lg:justify-self-center`;
     if (!this.overlay()) {
       return `${base} text-gray-900 dark:text-gray-900`;
     }
     return `${base} ${this.atTop() ? 'text-cream focus-visible:outline-cream' : 'text-forest dark:text-gray-900 focus-visible:outline-forest'}`;
   });
 
+  protected readonly logoIconClass = computed(() =>
+    this.compact()
+      ? 'inline-flex h-8 w-8 items-center justify-center'
+      : 'inline-flex h-9 w-9 items-center justify-center'
+  );
+
+  protected readonly logoGlyphClass = computed(() => (this.compact() ? 'h-7 w-7' : 'h-8 w-8'));
+
+  protected readonly logoTextClass = computed(() =>
+    this.compact()
+      ? 'whitespace-nowrap text-[0.98rem] font-bold tracking-[-0.02em]'
+      : 'whitespace-nowrap text-[1.05rem] font-bold tracking-[-0.02em]'
+  );
+
   protected readonly newEventClass = computed(() => {
+    if (this.compact()) {
+      if (this.atTop()) {
+        return 'hidden rounded-full border border-cream/80 px-3.5 py-1.5 text-xs font-medium text-cream transition-colors hover:bg-cream/10 focus-visible:outline-cream md:inline-flex';
+      }
+      return 'button-primary hidden whitespace-nowrap !rounded-full px-3.5 py-1.5 text-xs md:inline-flex';
+    }
     if (this.atTop()) {
       return 'hidden rounded-full border border-cream/80 px-5 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-cream/10 focus-visible:outline-cream md:inline-flex';
     }
@@ -459,24 +546,37 @@ export class Navbar {
   });
 
   protected readonly profileButtonClass = computed(() => {
+    const spacing = this.compact() ? 'gap-1.5 p-0.5 pr-1.5' : 'gap-2 p-1 pr-2';
     if (this.atTop()) {
-      return 'flex items-center gap-2 rounded-full border border-cream/30 bg-cream/10 p-1 pr-2 text-cream transition-colors hover:bg-cream/20 focus-visible:outline-cream';
+      return `flex items-center ${spacing} rounded-full border border-cream/30 bg-cream/10 text-cream transition-colors hover:bg-cream/20 focus-visible:outline-cream`;
     }
-    return 'flex items-center gap-2 rounded-full border border-gray-200 bg-surface p-1 pr-2 text-gray-700 transition-colors hover:bg-gray-100 dark:border-line dark:bg-night2';
+    return `flex items-center ${spacing} rounded-full border border-gray-200 bg-surface text-gray-700 transition-colors hover:bg-gray-100 dark:border-line dark:bg-night2`;
   });
 
-  protected readonly cartButtonClass =
-    'relative grid h-10 w-10 place-items-center rounded-lg border border-gray-200 bg-surface text-gray-700 transition-colors hover:bg-gray-100';
+  protected readonly profileNameClass = computed(() =>
+    this.compact()
+      ? 'hidden max-w-[6.5rem] truncate text-xs font-medium md:inline'
+      : 'hidden max-w-[7rem] truncate text-sm font-medium md:inline'
+  );
+
+  protected readonly cartButtonClass = computed(() =>
+    this.compact()
+      ? 'relative grid h-9 w-9 place-items-center rounded-lg border border-gray-200 bg-surface text-gray-700 transition-colors hover:bg-gray-100'
+      : 'relative grid h-10 w-10 place-items-center rounded-lg border border-gray-200 bg-surface text-gray-700 transition-colors hover:bg-gray-100'
+  );
 
   protected readonly hamburgerClass = computed(() => {
+    const size = this.compact() ? 'h-9 w-9' : 'h-10 w-10';
     if (this.atTop()) {
-      return 'grid h-10 w-10 place-items-center rounded-full border border-cream/40 text-cream transition-colors hover:bg-cream/10 focus-visible:outline-cream lg:hidden';
+      return `grid ${size} place-items-center rounded-full border border-cream/40 text-cream transition-colors hover:bg-cream/10 focus-visible:outline-cream lg:hidden`;
     }
-    return 'grid h-10 w-10 place-items-center rounded-full border border-gray-200 text-gray-700 transition-colors hover:bg-gray-100 lg:hidden';
+    return `grid ${size} place-items-center rounded-full border border-gray-200 text-gray-700 transition-colors hover:bg-gray-100 lg:hidden`;
   });
 
   protected readonly mobileMenuClass = computed(() => {
-    const base = 'space-y-1 px-4 py-3 shadow-xl lg:hidden';
+    const base = this.compact()
+      ? 'space-y-1 px-3 py-2 shadow-xl lg:hidden'
+      : 'space-y-1 px-4 py-3 shadow-xl lg:hidden';
     if (this.overlay()) {
       return `${base} shop-landing absolute inset-x-0 top-full border-t border-line bg-surface text-gray-800`;
     }

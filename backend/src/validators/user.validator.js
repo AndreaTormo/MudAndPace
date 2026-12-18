@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { profileFields } = require('./profile.validator');
+const { passwordSchema } = require('./password.validator');
 const { booleanParam, stringParam } = require('./query.validator');
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'ID de usuario inválido');
@@ -17,16 +18,17 @@ const listUserQuerySchema = z.object({
   is_active: booleanParam
 }).strict();
 
-const passwordSchema = z
+const currentPasswordSchema = z
   .string()
-  .min(8, 'La contraseña debe tener al menos 8 caracteres')
-  .max(72, 'La contraseña no puede superar los 72 caracteres');
+  .min(1, 'La contraseña actual es obligatoria')
+  .max(72, 'La contraseña actual no puede superar los 72 caracteres');
 
 const updateUserSchema = z
   .object({
     name: z.string().trim().min(2, 'El nombre es obligatorio').max(120).optional(),
     email: z.string().trim().toLowerCase().email('Email inválido').max(254).optional(),
     password: passwordSchema.optional(),
+    currentPassword: currentPasswordSchema.optional(),
     role: z.enum(roleValues).optional(),
     status: z.enum(statusValues).optional(),
     isActive: z.boolean().optional()

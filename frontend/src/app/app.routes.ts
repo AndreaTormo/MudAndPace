@@ -12,16 +12,17 @@ export const routes: Routes = [
   {
     path: '',
     component: MainLayout,
-    canActivate: [authGuard],
     children: [
       { path: '', redirectTo: 'shop', pathMatch: 'full' },
       {
         path: 'profile',
+        canActivate: [authGuard],
         loadComponent: () =>
           import('./features/profile/profile').then((m) => m.ProfilePage)
       },
       {
         path: 'bookings',
+        canActivate: [authGuard],
         loadComponent: () =>
           import('./features/bookings/pages/my-bookings/my-bookings').then(
             (m) => m.MyBookingsPage
@@ -60,9 +61,32 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'admin/categories',
+        redirectTo: 'departures/categories',
+        pathMatch: 'full'
+      },
+      {
+        path: 'admin/hosts',
+        redirectTo: 'departures/hosts',
+        pathMatch: 'full'
+      },
+      {
+        path: 'admin/locations',
+        redirectTo: 'departures/locations',
+        pathMatch: 'full'
+      },
+      {
         path: 'admin/bookings',
         redirectTo: 'admin/orders',
         pathMatch: 'full'
+      },
+      {
+        path: 'departures',
+        canActivate: [adminGuard],
+        loadChildren: () =>
+          import('./features/departures/departures.routes').then(
+            (m) => m.DEPARTURES_ROUTES
+          )
       },
       {
         path: 'events',

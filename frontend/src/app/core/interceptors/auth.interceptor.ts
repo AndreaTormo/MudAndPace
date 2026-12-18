@@ -9,6 +9,9 @@ const RETRY_AFTER_REFRESH = new HttpContextToken<boolean>(() => false);
 function isPublicAuthUrl(url: string): boolean {
   return (
     url.includes('/auth/login') ||
+    url.includes('/auth/user/login') ||
+    url.includes('/auth/forgot-password') ||
+    url.includes('/auth/reset-password') ||
     url.includes('/users/register') ||
     url.includes('/agent/chat') ||
     url.includes('/agent/weather')

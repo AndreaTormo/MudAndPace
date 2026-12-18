@@ -23,6 +23,10 @@ class UserRepository {
     return query;
   }
 
+  async findByIdWithPassword(id) {
+    return User.findOne({ _id: id, ...NOT_DELETED }).select('+passwordHash');
+  }
+
   async findByIdIncludingDeleted(id) {
     return User.findById(id);
   }
@@ -60,6 +64,14 @@ class UserRepository {
       new: true,
       runValidators: true
     });
+  }
+
+  async updateByIdAndBumpTokenVersion(id, data) {
+    return User.findOneAndUpdate(
+      { _id: id, ...NOT_DELETED },
+      { $set: data, $inc: { tokenVersion: 1 } },
+      { new: true, runValidators: true }
+    );
   }
 
   async softDeleteById(id) {

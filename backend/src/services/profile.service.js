@@ -10,7 +10,7 @@ const { validateService } = require('../utils/validation');
 const { objectIdSchema, listUserQuerySchema } = require('../validators/user.validator');
 const { updateProfileSchema } = require('../validators/profile.validator');
 
-const EMPTY_PROFILE_FIELDS = ['firstName', 'lastName', 'phone', 'avatarUrl', 'city', 'country', 'birthDate'];
+const EMPTY_PROFILE_FIELDS = ['firstName', 'lastName', 'phone', 'whatsappPhone', 'avatarUrl', 'city', 'country', 'birthDate'];
 const AVATAR_ROOT = path.join(__dirname, '..', '..', 'uploads', 'avatars');
 
 async function removeLocalAvatar(avatarUrl, userId) {

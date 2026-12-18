@@ -1,4 +1,5 @@
 const paymentPaypalService = require('../services/payment_paypal.service');
+const { sendSuccess } = require('../utils/response');
 
 class PaymentPaypalController {
   async pay(req, res) {
@@ -6,8 +7,7 @@ class PaymentPaypalController {
       idempotency: req.idempotency
     });
 
-    res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: 'Pago con PayPal confirmado correctamente',
       data
     });

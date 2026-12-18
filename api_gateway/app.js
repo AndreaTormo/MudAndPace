@@ -73,7 +73,12 @@ function buildProxyOptions(target, pathFilter) {
           return;
         }
         res.status(502).json({
-          error: { code: 'GATEWAY_ERROR', message: 'No se pudo contactar con el servicio solicitado' }
+          success: false,
+          message: 'No se pudo contactar con el servicio solicitado',
+          error: {
+            code: 'GATEWAY_ERROR',
+            message: 'No se pudo contactar con el servicio solicitado'
+          }
         });
       }
     }
@@ -89,7 +94,11 @@ app.use(proxyTo(apiTarget, '/api/v1'));
 app.use(proxyTo(apiTarget, '/uploads'));
 
 app.use((req, res) => {
-  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Ruta no encontrada' } });
+  res.status(404).json({
+    success: false,
+    message: 'Ruta no encontrada',
+    error: { code: 'NOT_FOUND', message: 'Ruta no encontrada' }
+  });
 });
 
 const port = Number(process.env.PORT) || 4000;

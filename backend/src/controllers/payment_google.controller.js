@@ -1,4 +1,5 @@
 const paymentGoogleService = require('../services/payment_google.service');
+const { sendSuccess } = require('../utils/response');
 
 class PaymentGoogleController {
   async pay(req, res) {
@@ -6,8 +7,7 @@ class PaymentGoogleController {
       idempotency: req.idempotency
     });
 
-    res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: 'Pago con Google Pay confirmado correctamente',
       data
     });
