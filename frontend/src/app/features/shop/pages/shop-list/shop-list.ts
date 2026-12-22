@@ -9,13 +9,14 @@ import {
 import { SeoService } from '../../../../core/services/seo.service';
 import { ShopService } from '../../../../core/services/shop.service';
 import { ShopStore } from '../../../../core/stores/shop.store';
+import { ActiveShopFilter, buildActiveShopFilters } from '../../../../core/utils/shop-filter.util';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { ErrorState } from '../../../../shared/components/error-state/error-state';
-import { SkeletonLoader } from '../../../../shared/components/skeleton-loader/skeleton-loader';
 import { FilterBar } from '../../../../shared/components/filter-bar/filter-bar';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { SearchBar } from '../../../../shared/components/search-bar/search-bar';
 import { EventShopCard } from '../../components/event-shop-card/event-shop-card';
+import { ShopCardSkeleton } from '../../components/shop-card-skeleton/shop-card-skeleton';
 import { RevealOnScroll } from '../../../../shared/directives/reveal-on-scroll.directive';
 import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.util';
 
@@ -37,102 +38,155 @@ function emptyPagination(limit: number): ShopPagination {
     FilterBar,
     Pagination,
     EventShopCard,
+    ShopCardSkeleton,
     RevealOnScroll,
-    SkeletonLoader,
     EmptyState,
     ErrorState
   ],
   template: `
-    <div class="shop-catalogue mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div class="shop-catalogue-header mb-6">
-        <a
-          [routerLink]="['/shop']"
-          [queryParams]="shopQueryParams()"
-          class="text-sm font-medium text-brand hover:underline"
-        >
-          ← Volver al shop
-        </a>
+    <div class="shop-catalogue">
+      <header class="shop-catalogue-hero">
+        <div class="mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-6 sm:pb-10 lg:px-8">
+          <a
+            [routerLink]="['/shop']"
+            [queryParams]="shopQueryParams()"
+            class="shop-catalogue-back"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6" />
+            </svg>
+            Volver al shop
+          </a>
 
-        <div class="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Catálogo MudAndPace</p>
-            <h1 class="font-display mt-1 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-              Encuentra tu próxima carrera
-            </h1>
-            <p class="mt-1 text-sm text-gray-500">
-              @if (store.loading()) {
-                Cargando experiencias…
-              } @else {
-                {{ store.pagination().total }}
-                {{ store.pagination().total === 1 ? 'experiencia encontrada' : 'experiencias encontradas' }}
-                · carreras, modalidades y salidas reales
-              }
-            </p>
-          </div>
+          <div class="shop-catalogue-heading">
+            <div class="shop-catalogue-copy">
+              <p class="shop-catalogue-eyebrow">Catálogo MudAndPace</p>
+              <h1 class="shop-catalogue-title">Encuentra tu próxima carrera</h1>
+              <p class="shop-catalogue-subtitle">
+                Carreras, modalidades y salidas reales para planificar tu próxima aventura de montaña.
+              </p>
+            </div>
 
-          <div class="w-full lg:w-96">
-            <app-search-bar
-              [value]="store.filters().search ?? ''"
-              placeholder="Buscar carrera..."
-              (searchChange)="onSearch($event)"
-            />
+            <div class="shop-catalogue-search">
+              <span class="shop-catalogue-search-label">¿Qué carrera buscas?</span>
+              <app-search-bar
+                placeholder="Buscar por nombre de carrera..."
+                ariaLabel="Buscar carreras por nombre"
+                [value]="store.filters().search ?? ''"
+                (searchChange)="onSearch($event)"
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      @if (store.catalogueError()) {
-        <p class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          No se han podido cargar las opciones de filtrado.
-        </p>
-      }
-
-      <div class="mb-6">
-        <app-filter-bar
-          [filters]="store.filters()"
-          [categories]="store.categories()"
-          [hosts]="store.hosts()"
-          [locations]="store.locations()"
-          [hasActiveFilters]="store.hasActiveFilters()"
-          [activeFilterCount]="store.activeFilterCount()"
-          [disabled]="store.loading()"
-          (filterChange)="onFilterChange($event)"
-          (filtersReset)="onFiltersReset()"
-        />
-      </div>
-
-      @if (store.loading()) {
-        <app-skeleton-loader [count]="6" />
-      } @else if (store.error()) {
-        <app-error-state [message]="store.error()!" (retry)="reload()" />
-      } @else if (store.isEmpty()) {
-        <app-empty-state
-          title="No hay experiencias para estos filtros"
-          message="Prueba a cambiar la búsqueda o a limpiar los filtros para ver más experiencias."
-        >
-          @if (store.hasActiveFilters()) {
-            <button type="button" class="button-primary" (click)="onFiltersReset()">
-              Limpiar filtros
+      <div class="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        @if (store.catalogueError()) {
+          <div class="shop-catalogue-alert" role="alert">
+            <span>No se han podido cargar las opciones de filtrado.</span>
+            <button type="button" class="shop-catalogue-alert-action" (click)="loadCatalogue()">
+              Reintentar
             </button>
-          }
-        </app-empty-state>
-      } @else {
-        <div class="shop-catalogue-grid grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          @for (event of store.events(); track event._id) {
-            <app-event-shop-card
-              [event]="event"
-              [queryParams]="shopQueryParams()"
-              appRevealOnScroll
-            />
-          }
-        </div>
+          </div>
+        }
 
-        <div class="mt-8">
-          <app-pagination
-            [pagination]="store.pagination()"
-            (pageChange)="onPageChange($event)"
+        <div class="mb-6">
+          <app-filter-bar
+            [filters]="store.filters()"
+            [categories]="store.categories()"
+            [hosts]="store.hosts()"
+            [locations]="store.locations()"
+            [hasActiveFilters]="store.hasActiveFilters()"
+            [activeFilterCount]="store.activeFilterCount()"
+            [disabled]="store.loading()"
+            (filterChange)="onFilterChange($event)"
+            (filtersReset)="onFiltersReset()"
           />
         </div>
-      }
+
+        <div class="shop-results-toolbar">
+          <p class="shop-results-count" aria-live="polite">
+            @if (store.loading()) {
+              Buscando experiencias…
+            } @else {
+              <strong>{{ store.pagination().total }}</strong>
+              {{ store.pagination().total === 1 ? 'experiencia encontrada' : 'experiencias encontradas' }}
+            }
+          </p>
+
+          @if (store.hasActiveFilters()) {
+            <div class="shop-active-filters" aria-label="Filtros activos">
+              @for (filter of activeFilters(); track filter.id) {
+                <button
+                  type="button"
+                  class="shop-active-filter-chip"
+                  (click)="onRemoveFilter(filter)"
+                  [attr.aria-label]="'Quitar filtro ' + filter.label"
+                >
+                  <span>{{ filter.label }}</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              }
+              <button type="button" class="shop-clear-link" (click)="onFiltersReset()">
+                Limpiar filtros
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (store.loading()) {
+          <p class="sr-only" role="status">Cargando experiencias…</p>
+          <app-shop-card-skeleton [count]="6" />
+        } @else if (store.error()) {
+          <div class="shop-state-wrap">
+            <app-error-state [message]="store.error()!" (retry)="reload()" />
+          </div>
+        } @else if (store.isEmpty()) {
+          <div class="shop-empty-state">
+            <div class="shop-empty-state-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="21" cy="21" r="11" />
+                <path stroke-linecap="round" d="m30 30 8 8" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15 26 4-5 3 3 4-6 4 8" />
+              </svg>
+            </div>
+            <app-empty-state
+              title="No hay experiencias para estos filtros"
+              message="Prueba a cambiar la búsqueda o a quitar algún filtro para descubrir más carreras de montaña."
+            >
+              <div class="shop-empty-actions">
+                @if (store.hasActiveFilters()) {
+                  <button type="button" class="button-primary" (click)="onFiltersReset()">
+                    Limpiar filtros
+                  </button>
+                }
+                <a [routerLink]="['/shop']" class="shop-empty-secondary">Volver al shop</a>
+              </div>
+            </app-empty-state>
+          </div>
+        } @else {
+          <div class="shop-catalogue-grid grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @for (event of store.events(); track event._id) {
+              <app-event-shop-card
+                [event]="event"
+                [queryParams]="shopQueryParams()"
+                appRevealOnScroll
+              />
+            }
+          </div>
+
+          @if (store.pagination().totalPages > 1) {
+            <div class="shop-pagination mt-10">
+              <app-pagination
+                [pagination]="store.pagination()"
+                (pageChange)="onPageChange($event)"
+              />
+            </div>
+          }
+        }
+      </div>
     </div>
   `
 })
@@ -144,6 +198,13 @@ export class ShopList implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
   protected readonly shopQueryParams = computed(() => buildShopQueryParams(this.store.filters()));
+  protected readonly activeFilters = computed(() =>
+    buildActiveShopFilters(this.store.filters(), {
+      categories: this.store.categories(),
+      hosts: this.store.hosts(),
+      locations: this.store.locations()
+    })
+  );
 
   ngOnInit(): void {
     this.seo.setPage({
@@ -223,6 +284,10 @@ export class ShopList implements OnInit, OnDestroy {
     this.navigate(patch);
   }
 
+  protected onRemoveFilter(filter: ActiveShopFilter): void {
+    this.navigate(filter.patch);
+  }
+
   protected onFiltersReset(): void {
     this.store.resetFilters();
     void this.router.navigate([], {
@@ -247,7 +312,7 @@ export class ShopList implements OnInit, OnDestroy {
     });
   }
 
-  private async loadCatalogue(): Promise<void> {
+  protected async loadCatalogue(): Promise<void> {
     this.store.setCatalogueLoading(true);
     this.store.setCatalogueError(null);
 

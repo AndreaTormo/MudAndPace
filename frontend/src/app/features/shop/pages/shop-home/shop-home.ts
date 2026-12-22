@@ -63,7 +63,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 </a>
               </div>
               <div class="px-2">
-                <app-carousel [items]="store.categories()" itemClass="w-60 sm:w-64">
+                <app-carousel [items]="store.categories()" itemClass="w-64 sm:w-72">
                   <ng-template #item let-category>
                     <app-category-card [category]="category" (selected)="onCategorySelect($event)" />
                   </ng-template>
@@ -88,7 +88,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 </a>
               </div>
               <div class="px-2">
-                <app-carousel [items]="store.hosts()" itemClass="w-60 sm:w-64">
+                <app-carousel [items]="store.hosts()" itemClass="w-64 sm:w-72">
                   <ng-template #item let-host>
                     <app-host-card [host]="host" (selected)="onHostSelect($event)" />
                   </ng-template>
@@ -113,7 +113,7 @@ import { buildShopQueryParams, parseShopFilters } from '../../utils/shop-query.u
                 </a>
               </div>
               <div class="px-2">
-                <app-carousel [items]="store.locations()" itemClass="w-60 sm:w-64">
+                <app-carousel [items]="store.locations()" itemClass="w-72 sm:w-80" [continuous]="true">
                   <ng-template #item let-location>
                     <app-location-card [location]="location" (selected)="onLocationSelect($event)" />
                   </ng-template>

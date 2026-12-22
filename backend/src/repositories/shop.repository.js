@@ -10,7 +10,7 @@ const PUBLISHED_EVENT = { deleted_at: null, isActive: true, status: 'published' 
 const POPULATE = [
   { path: 'host', select: 'name slug' },
   { path: 'category', select: 'name slug' },
-  { path: 'location', select: 'name slug city coordinates' }
+  { path: 'location', select: 'name slug city country coordinates' }
 ];
 
 class ShopRepository {
@@ -34,7 +34,7 @@ class ShopRepository {
     }
 
     return Location.find({ ...ACTIVE_REFERENCE, _id: { $in: locationIds } })
-      .select('name slug city coordinates imageUrl')
+      .select('name slug city country coordinates imageUrl')
       .sort({ name: 1 });
   }
 
