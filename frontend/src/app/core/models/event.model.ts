@@ -25,6 +25,7 @@ export interface EventLocation {
   name: string;
   slug: string;
   city?: string;
+  country?: string;
   coordinates?: [number, number] | null;
   imageUrl?: string;
 }

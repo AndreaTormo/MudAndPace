@@ -4,13 +4,12 @@ import { EventCategory, EventHost, EventLocation } from '../models/event.model';
 import {
   DEFAULT_SHOP_FILTERS,
   SHOP_DEFAULT_LIMIT,
-  SHOP_MAX_PRICE,
-  SHOP_MIN_PRICE,
   ShopCatalogue,
   ShopEvent,
   ShopFilters,
   ShopPagination
 } from '../models/shop.model';
+import { countActiveShopFilters } from '../utils/shop-filter.util';
 
 const EMPTY_PAGINATION: ShopPagination = {
   total: 0,
@@ -94,36 +93,9 @@ export class ShopStore {
     () => !this._loading() && !this._error() && this._events().length === 0
   );
 
-  readonly hasActiveFilters = computed(() => {
-    const filters = this._filters();
-    return Boolean(
-      filters.categorySlug ||
-      filters.hostSlug ||
-      filters.locationSlug ||
-      filters.distanceSlug ||
-      (filters.minPrice ?? SHOP_MIN_PRICE) > SHOP_MIN_PRICE ||
-      (filters.maxPrice ?? SHOP_MAX_PRICE) < SHOP_MAX_PRICE ||
-      filters.search?.trim()
-    );
-  });
+  readonly activeFilterCount = computed(() => countActiveShopFilters(this._filters()));
 
-  readonly activeFilterCount = computed(() => {
-    const filters = this._filters();
-    let count = 0;
-
-    if (filters.categorySlug) count += 1;
-    if (filters.hostSlug) count += 1;
-    if (filters.locationSlug) count += 1;
-    if (filters.distanceSlug) count += 1;
-    if (
-      (filters.minPrice ?? SHOP_MIN_PRICE) > SHOP_MIN_PRICE ||
-      (filters.maxPrice ?? SHOP_MAX_PRICE) < SHOP_MAX_PRICE
-    ) {
-      count += 1;
-    }
-
-    return count;
-  });
+  readonly hasActiveFilters = computed(() => this.activeFilterCount() > 0);
 
   setCatalogue(catalogue: ShopCatalogue): void {
     this._categories.set(catalogue.categories);

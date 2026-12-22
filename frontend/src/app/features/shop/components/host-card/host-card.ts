@@ -10,42 +10,36 @@ import { resolveAssetUrl } from '../../../../shared/utils/asset.util';
     <button
       type="button"
       (click)="selected.emit(host())"
-      class="shop-tile-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border text-left transition-transform duration-200 ease-out will-change-transform hover:-translate-y-[3px] active:scale-[0.99] motion-reduce:transition-none"
+      [attr.aria-label]="'Ver carreras de ' + host().name"
+      class="shop-host-card group"
     >
-      <div class="shop-tile-cover shop-tile-cover--logo flex h-36 w-full shrink-0 items-center justify-center p-5">
+      <span class="shop-host-logo">
         @if (showImage(); as url) {
           <img
             [src]="url"
-            [alt]="host().name"
+            [alt]="'Logo de ' + host().name"
             loading="lazy"
+            decoding="async"
             (error)="imageFailed.set(true)"
-            class="h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            class="shop-host-logo-img"
           />
         } @else {
-          <div class="shop-tile-fallback flex h-full w-full items-center justify-center rounded-xl">
-            <span class="font-display text-3xl font-bold uppercase tracking-tight">
-              {{ host().name.charAt(0) }}
-            </span>
-          </div>
+          <span class="shop-host-logo-fallback" aria-hidden="true">
+            {{ host().name.charAt(0) }}
+          </span>
         }
+      </span>
 
-        <span class="shop-tile-chip absolute left-3 top-3 rounded-full border px-2.5 py-0.5 text-[0.68rem] font-semibold uppercase tracking-wider">
-          Organizador
+      <span class="shop-host-body">
+        <span class="shop-host-eyebrow">Organizador</span>
+        <span class="shop-host-name">{{ host().name }}</span>
+        <span class="shop-host-link">
+          Ver sus carreras
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
         </span>
-      </div>
-
-      <div class="flex flex-1 flex-col p-4">
-        <h3 class="line-clamp-1 font-display text-base font-semibold leading-snug text-gray-900 transition-colors group-hover:text-brand">
-          {{ host().name }}
-        </h3>
-        <p class="shop-tile-meta mt-1 line-clamp-2 text-xs leading-relaxed">
-          Circuito y eventos oficiales de montaña.
-        </p>
-
-        <div class="shop-tile-footer mt-auto flex items-center justify-between pt-3">
-          <span class="shop-tile-arrow text-xs font-semibold">Ver carreras →</span>
-        </div>
-      </div>
+      </span>
     </button>
   `
 })
