@@ -23,6 +23,8 @@ const {
 const { profileFieldKeys } = require('../validators/profile.validator');
 
 const BCRYPT_ROUNDS = 12;
+const REGISTER_GENERIC_MESSAGE =
+  'Si el correo está disponible, la cuenta se habrá creado correctamente.';
 
 function validateId(id) {
   const parsed = objectIdSchema.safeParse(id);
@@ -62,12 +64,12 @@ class UserService {
 
     try {
       const input = validateService(registerSchema, payload);
-
-      if (await userRepository.existsByEmail(input.email)) {
-        throw new AppError('Ya existe una cuenta con ese email', 409, 'EMAIL_ALREADY_EXISTS');
-      }
-
       const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+      const emailExists = await userRepository.existsByEmail(input.email);
+
+      if (emailExists) {
+        return { message: REGISTER_GENERIC_MESSAGE };
+      }
 
       user = await userRepository.create({
         name: input.name,
@@ -81,7 +83,7 @@ class UserService {
         deleted_at: null
       });
 
-      const profile = await profileService.createProfileForUser(user._id, pickProfileFields(input));
+      await profileService.createProfileForUser(user._id, pickProfileFields(input));
 
       void agentInternal
         .notifyWelcome({
@@ -93,12 +95,12 @@ class UserService {
           console.error('No se pudo encolar el correo de bienvenida:', error.message)
         );
 
-      return {
-        user: toPublicUser(user, profile),
-        message: 'Cuenta creada correctamente.'
-      };
+      return { message: REGISTER_GENERIC_MESSAGE };
     } catch (error) {
       await this.#rollbackUser(user);
+      if (error?.code === 11000) {
+        return { message: REGISTER_GENERIC_MESSAGE };
+      }
       throw normalizeAppError(error);
     }
   }

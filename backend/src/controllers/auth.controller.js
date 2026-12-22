@@ -44,24 +44,6 @@ function applySessionCookies(res, session) {
   clearLegacyCookies(res);
 }
 
-function otpRequiredResponse(res, session) {
-  const message = session.notice
-    ? 'No hay un número de WhatsApp disponible; el código se ha enviado por correo.'
-    : 'Se requiere verificación adicional';
-
-  return sendSuccess(res, {
-    message,
-    data: {
-      otpRequired: true,
-      challengeToken: session.challengeToken,
-      expiresAt: session.expiresAt,
-      delivery: session.delivery,
-      ...(session.notice ? { notice: session.notice } : {}),
-      ...(session.retryAfter ? { retryAfter: session.retryAfter } : {})
-    }
-  });
-}
-
 class AuthController {
   async login(req, res, next) {
     try {
@@ -69,10 +51,6 @@ class AuthController {
         ip: req.ip,
         userAgent: req.get('user-agent')
       });
-
-      if (session.otpRequired) {
-        return otpRequiredResponse(res, session);
-      }
 
       applySessionCookies(res, session);
 
@@ -96,10 +74,6 @@ class AuthController {
         ip: req.ip,
         userAgent: req.get('user-agent')
       });
-
-      if (session.otpRequired) {
-        return otpRequiredResponse(res, session);
-      }
 
       applySessionCookies(res, session);
 

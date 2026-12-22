@@ -1,5 +1,7 @@
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const controller = require('../controllers/user.controller');
+const { sendError } = require('../utils/response');
 const authenticate = require('../middlewares/authenticate.middleware');
 const authorize = require('../middlewares/authorize.middleware');
 const validate = require('../middlewares/validate.middleware');
@@ -14,7 +16,22 @@ const { registerSchema } = require('../validators/auth.validator');
 
 const router = express.Router();
 
-router.post('/register', validate(registerSchema), controller.register);
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler(req, res) {
+    return sendError(
+      res,
+      429,
+      'TOO_MANY_REQUESTS',
+      'Demasiados intentos de registro. Inténtalo de nuevo más tarde.'
+    );
+  }
+});
+
+router.post('/register', registerLimiter, validate(registerSchema), controller.register);
 
 router.use(authenticate);
 

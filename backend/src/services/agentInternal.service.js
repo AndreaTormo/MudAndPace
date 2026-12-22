@@ -43,6 +43,13 @@ async function call(path, body) {
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new AppError(
+        'El servicio de automatización no está disponible',
+        503,
+        'AGENT_UNAVAILABLE'
+      );
+    }
     const error = payload?.error;
     throw new AppError(
       error?.message || 'Error del servicio de automatización',

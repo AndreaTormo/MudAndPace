@@ -44,13 +44,14 @@ class AuthService {
   async authenticateCredentials(data) {
     const input = validateService(loginSchema, data);
     const user = await userRepository.findByEmail(input.email, { withPassword: true });
+    const passwordMatches = await comparePassword(input.password, user?.passwordHash || null);
 
-    if (!user || !user.passwordHash || !(await comparePassword(input.password, user.passwordHash))) {
+    if (!user || !user.passwordHash || !passwordMatches) {
       throw new AppError('Email o contraseña incorrectos', 401, 'INVALID_CREDENTIALS');
     }
 
     if (!user.isActive || user.deleted_at || user.status === 'blocked') {
-      throw new AppError('La cuenta está desactivada', 403, 'ACCOUNT_DISABLED');
+      throw new AppError('Email o contraseña incorrectos', 401, 'INVALID_CREDENTIALS');
     }
 
     if (!roleValues.includes(user.role)) {
@@ -138,61 +139,9 @@ class AuthService {
     };
   }
 
-  registerLoginSuccessSafely(user, meta = {}) {
-    void agentInternal
-      .registerLoginSuccess({ email: user.email, ip: meta.ip })
-      .catch((error) =>
-        console.error('No se pudo reiniciar el contador de intentos en la IA:', error.message)
-      );
-  }
-
-  async handleLoginFailure(data, meta, error) {
-    if (!(error instanceof AppError) || error.code !== 'INVALID_CREDENTIALS') {
-      return null;
-    }
-
-    try {
-      const result = await agentInternal.registerLoginFailure({
-        email: data.email,
-        ip: meta.ip,
-        userAgent: meta.userAgent
-      });
-
-      if (!result?.otpRequired) {
-        return null;
-      }
-
-      return {
-        otpRequired: true,
-        challengeToken: result.challengeToken,
-        expiresAt: result.expiresAt,
-        delivery: result.delivery,
-        ...(result.notice ? { notice: result.notice } : {}),
-        ...(result.retryAfter ? { retryAfter: result.retryAfter } : {})
-      };
-    } catch (agentError) {
-      console.error('No se pudo registrar el intento fallido en la IA:', agentError.message);
-      return null;
-    }
-  }
-
   async login(data, meta = {}) {
     try {
-      let credentials;
-
-      try {
-        credentials = await this.authenticateCredentials(data);
-      } catch (error) {
-        const challenge = await this.handleLoginFailure(data, meta, error);
-        if (challenge) {
-          return challenge;
-        }
-        throw error;
-      }
-
-      const { user, profile } = credentials;
-      this.registerLoginSuccessSafely(user, meta);
-
+      const { user, profile } = await this.authenticateCredentials(data);
       return this.buildSession(user, profile, meta);
     } catch (error) {
       throw normalizeAppError(error);
@@ -201,25 +150,11 @@ class AuthService {
 
   async loginUser(data, meta = {}) {
     try {
-      let credentials;
-
-      try {
-        credentials = await this.authenticateCredentials(data);
-      } catch (error) {
-        const challenge = await this.handleLoginFailure(data, meta, error);
-        if (challenge) {
-          return challenge;
-        }
-        throw error;
-      }
-
-      const { user, profile } = credentials;
+      const { user, profile } = await this.authenticateCredentials(data);
 
       if (normalizeRole(user.role) !== 'USER') {
         throw new AppError('Este acceso es solo para usuarios', 403, 'INVALID_ROLE');
       }
-
-      this.registerLoginSuccessSafely(user, meta);
 
       return this.buildSession(user, profile, meta);
     } catch (error) {

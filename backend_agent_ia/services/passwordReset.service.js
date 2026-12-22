@@ -40,6 +40,7 @@ async function requestReset(email) {
   const user = await flowUserRepository.findByEmail(email);
 
   if (!isUsable(user)) {
+    await hashOtp(generateOtp());
     return { message: GENERIC_MESSAGE };
   }
 
@@ -70,13 +71,15 @@ async function requestReset(email) {
 async function resetPassword(email, code, password) {
   const user = await flowUserRepository.findByEmail(email, { withPassword: true });
 
-  if (!user || user.deleted_at) {
+  if (!isUsable(user)) {
+    await hashOtp(generateOtp());
     throw invalidCodeError();
   }
 
   const record = await verificationCodeRepository.findActive(user._id, 'password_reset');
 
   if (!record || isExpired(record.expiresAt)) {
+    await hashOtp(generateOtp());
     throw invalidCodeError();
   }
 

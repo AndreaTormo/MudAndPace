@@ -8,10 +8,10 @@ import { ApiService } from './api.service';
 export class AuthService {
   private readonly api = inject(ApiService);
 
-  register(payload: RegisterPayload): Observable<AuthUser> {
+  register(payload: RegisterPayload): Observable<void> {
     return this.api
-      .post<ApiResponse<AuthUser>>('users/register', payload)
-      .pipe(map((response) => response.data));
+      .post<ApiResponse<null>>('users/register', payload)
+      .pipe(map(() => undefined));
   }
 
   login(payload: LoginPayload): Observable<AuthSession> {

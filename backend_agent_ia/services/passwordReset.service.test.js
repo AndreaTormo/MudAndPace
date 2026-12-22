@@ -66,6 +66,7 @@ describe('passwordReset.service', () => {
     expect(result.message).toMatch(/Si el correo existe/);
     expect(verificationCodeRepository.create).not.toHaveBeenCalled();
     expect(emailService.sendPasswordResetOtp).not.toHaveBeenCalled();
+    expect(otp.hashOtp).toHaveBeenCalled();
   });
 
   test('genera OTP, lo guarda hasheado y envía el correo', async () => {

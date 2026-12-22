@@ -1,5 +1,9 @@
 jest.mock('../repositories/user.repository', () => ({
-  findById: jest.fn()
+  findById: jest.fn(),
+  findByEmail: jest.fn()
+}));
+jest.mock('../utils/passwrd', () => ({
+  comparePassword: jest.fn()
 }));
 jest.mock('../repositories/profile.repository', () => ({
   findByUserId: jest.fn()
@@ -42,9 +46,70 @@ const profileRepository = require('../repositories/profile.repository');
 const accessTokenRepository = require('../repositories/access.token.repository');
 const refreshTokenRepository = require('../repositories/refresh.token.repository');
 const jwt = require('../utils/jwt');
+const { comparePassword } = require('../utils/passwrd');
 const authService = require('./auth.service');
 
 const USER_ID = '665a1b2c3d4e5f60718293f5';
+
+describe('AuthService login', () => {
+  const activeUser = {
+    _id: USER_ID,
+    email: 'user@example.com',
+    passwordHash: 'stored-hash',
+    role: 'USER',
+    tokenVersion: 0,
+    isActive: true,
+    status: 'active',
+    deleted_at: null
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    comparePassword.mockResolvedValue(false);
+    profileRepository.findByUserId.mockResolvedValue(null);
+  });
+
+  it('devuelve el mismo 401 y compara con hash ficticio si el correo no existe', async () => {
+    userRepository.findByEmail.mockResolvedValue(null);
+
+    await expect(
+      authService.login({ email: 'missing@example.com', password: 'Password1' }, {})
+    ).rejects.toMatchObject({
+      statusCode: 401,
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email o contraseña incorrectos'
+    });
+
+    expect(comparePassword).toHaveBeenCalledWith('Password1', null);
+  });
+
+  it('devuelve el mismo 401 cuando la contraseña es incorrecta', async () => {
+    userRepository.findByEmail.mockResolvedValue(activeUser);
+
+    await expect(
+      authService.login({ email: activeUser.email, password: 'WrongPass1' }, {})
+    ).rejects.toMatchObject({
+      statusCode: 401,
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email o contraseña incorrectos'
+    });
+
+    expect(comparePassword).toHaveBeenCalledWith('WrongPass1', 'stored-hash');
+  });
+
+  it('devuelve el mismo 401 para cuentas desactivadas con contraseña correcta', async () => {
+    userRepository.findByEmail.mockResolvedValue({ ...activeUser, isActive: false });
+    comparePassword.mockResolvedValue(true);
+
+    await expect(
+      authService.login({ email: activeUser.email, password: 'Password1' }, {})
+    ).rejects.toMatchObject({
+      statusCode: 401,
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email o contraseña incorrectos'
+    });
+  });
+});
 
 describe('AuthService refresh token rotation', () => {
   const user = {

@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { AppError } = require('../utils/appError');
 const { sendError } = require('../utils/response');
 
 function uploadedFiles(req) {
@@ -40,15 +41,32 @@ function errorMiddleware(err, req, res, next) {
   let statusCode = err.statusCode || 500;
   let code = err.code || 'INTERNAL_SERVER_ERROR';
   let message = err.message || 'Error interno del servidor';
+  let details = err.details;
+  const isAppError = err instanceof AppError;
 
   if (err.name === 'MulterError') {
     cleanupUploads(req);
     statusCode = 400;
     code = err.code;
     message = multerMessage(err.code, req);
+    details = undefined;
+  } else if (!isAppError) {
+    if (statusCode >= 500) {
+      console.error(err);
+      return sendError(res, 500, 'INTERNAL_ERROR', 'Error interno del servidor');
+    }
+    if (err.type === 'entity.too.large') {
+      statusCode = 413;
+      code = 'PAYLOAD_TOO_LARGE';
+      message = 'La petición es demasiado grande';
+    } else {
+      code = code === 'INTERNAL_SERVER_ERROR' ? 'BAD_REQUEST' : code;
+      message = 'Petición inválida';
+    }
+    details = undefined;
   }
 
   if (statusCode >= 500) console.error(err);
-  return sendError(res, statusCode, code, message, err.details);
+  return sendError(res, statusCode, code, message, details);
 }
 module.exports = errorMiddleware;

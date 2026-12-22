@@ -43,21 +43,6 @@ const loginLimiter = rateLimit({
   }
 });
 
-const userLoginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler(req, res) {
-    return sendError(
-      res,
-      429,
-      'TOO_MANY_REQUESTS',
-      'Demasiados intentos de inicio de sesión. Inténtalo de nuevo más tarde.'
-    );
-  }
-});
-
 const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
@@ -119,7 +104,7 @@ const verifyOtpLimiter = rateLimit({
 });
 
 router.post('/login', loginLimiter, validate(loginSchema), controller.login);
-router.post('/user/login', userLoginLimiter, validate(loginSchema), controller.userLogin);
+router.post('/user/login', loginLimiter, validate(loginSchema), controller.userLogin);
 router.post('/login/verify-otp', verifyOtpLimiter, validate(verifyLoginOtpSchema), controller.verifyLoginOtp);
 router.post('/forgot-password', forgotPasswordLimiter, validate(forgotPasswordSchema), controller.forgotPassword);
 router.post('/reset-password', resetPasswordLimiter, validate(resetPasswordSchema), controller.resetPassword);

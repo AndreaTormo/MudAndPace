@@ -10,7 +10,6 @@ eventId =
 orderId =
 userId =
 imageId =
-challengeToken =
 otpCode =
 ```
 
@@ -106,7 +105,7 @@ Guarda `data.user._id` en `userId`.
 }
 ```
 
-La respuesta es `201`. El correo de bienvenida se envía en segundo plano con Resend: si falla, el registro no se cancela.
+La respuesta es siempre `202` con un mensaje genérico, exista o no el correo, y no devuelve datos del usuario. Si la cuenta es nueva, el correo de bienvenida se envía en segundo plano con Resend: si falla, el registro no se cancela.
 
 ### Olvido de contraseña
 
@@ -134,43 +133,9 @@ La respuesta es siempre `200` con el mismo mensaje, exista o no el email. El có
 
 Máximo 5 intentos por código. Al completarse se invalida el OTP y se cierran las sesiones anteriores.
 
-### Guardar WhatsApp para el login con OTP
+### Intentos fallidos de login
 
-**PATCH** `{{baseUrl}}/api/v1/profile/me`
-
-```json
-{
-  "whatsappPhone": "+34600111222"
-}
-```
-
-Debe estar en formato E.164. Si no hay número, el OTP de login se envía por correo.
-
-### Login con OTP tras 3 fallos
-
-1. Falla `/api/v1/auth/login` tres veces con la misma cuenta:
-
-```json
-{
-  "email": "prueba@example.com",
-  "password": "<PASSWORD_INCORRECTA>"
-}
-```
-
-La tercera respuesta es `200` con `data.otpRequired: true`, `challengeToken`, `expiresAt` y `delivery` (`whatsapp` o `email`). Guarda `data.challengeToken` en `{{challengeToken}}`.
-
-2. Introduce el código recibido:
-
-**POST** `{{baseUrl}}/api/v1/auth/login/verify-otp`
-
-```json
-{
-  "challengeToken": "{{challengeToken}}",
-  "code": "{{otpCode}}"
-}
-```
-
-La respuesta es igual que un login correcto (cookies + `data.user`). El OTP caduca en 5 minutos, admite 5 intentos y solo se reenvía tras 60 segundos. Si `delivery` es `email`, la respuesta incluye `notice: "WHATSAPP_NOT_AVAILABLE"`.
+Cualquier fallo de credenciales (`/login` o `/user/login`) responde siempre `401` con `error.code: "INVALID_CREDENTIALS"`, tanto si el correo no existe como si la contraseña es incorrecta o la cuenta está desactivada. No se emite ningún reto OTP desde el login; el límite es de 10 intentos cada 15 minutos por IP.
 
 ---
 

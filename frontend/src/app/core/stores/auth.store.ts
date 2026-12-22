@@ -84,7 +84,7 @@ export class AuthStore {
     return this.bootstrapInFlight;
   }
 
-  register(payload: RegisterPayload): Observable<AuthUser> {
+  register(payload: RegisterPayload): Observable<void> {
     return this.authService.register(payload);
   }
 

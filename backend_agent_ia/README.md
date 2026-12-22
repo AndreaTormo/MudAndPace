@@ -72,7 +72,7 @@ El clima no necesita variables de entorno nuevas. Las actividades y el análisis
 
 ## Flujos internos de autenticación
 
-Estas rutas **no pasan por el gateway** y solo las llama `backend` con la cabecera `X-Internal-Key`. Están montadas en `/internal` (por ejemplo, `http://localhost:3001/internal/login/failure`).
+Estas rutas **no pasan por el gateway** y se protegen con la cabecera `X-Internal-Key`. Están montadas en `/internal` (por ejemplo, `http://localhost:3001/internal/login/failure`). El login actual de `backend` solo invoca las de notificaciones y recuperación de contraseña; los endpoints de login con OTP se mantienen por compatibilidad interna y ya no se llaman desde el login principal.
 
 - `POST /internal/notifications/welcome`: correo de bienvenida con Resend (asíncrono, no bloquea el registro).
 - `POST /internal/password/forgot`: genera un OTP de 6 dígitos con `crypto.randomInt`, lo guarda hasheado con bcrypt (10 min) y lo envía por correo. Respuesta genérica.

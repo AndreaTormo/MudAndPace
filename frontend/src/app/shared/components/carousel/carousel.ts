@@ -77,27 +77,6 @@ import { NgTemplateOutlet } from '@angular/common';
         </button>
       }
 
-      @if (showContinuousToggle()) {
-        <button
-          type="button"
-          data-carousel-autoplay-toggle
-          (click)="toggleContinuous()"
-          [attr.aria-label]="userPaused() ? 'Reanudar desplazamiento automático' : 'Pausar desplazamiento automático'"
-          [attr.title]="userPaused() ? 'Reanudar desplazamiento automático' : 'Pausar desplazamiento automático'"
-          class="overlay-control absolute -bottom-8 right-0 z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold shadow-md"
-        >
-          @if (userPaused()) {
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5.5v13l11-6.5z" />
-            </svg>
-          } @else {
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
-            </svg>
-          }
-          <span>{{ userPaused() ? 'Reanudar' : 'Pausar' }}</span>
-        </button>
-      }
     </div>
   `
 })
@@ -112,7 +91,6 @@ export class Carousel<T> implements AfterViewInit, OnDestroy {
   @ViewChild('viewport') private viewport?: ElementRef<HTMLDivElement>;
   @ViewChild('track') private track?: ElementRef<HTMLDivElement>;
 
-  protected readonly userPaused = signal(false);
   private readonly hasSpace = signal(false);
   private readonly prefersReducedMotion = signal(false);
   private readonly viewReady = signal(false);
@@ -139,8 +117,6 @@ export class Carousel<T> implements AfterViewInit, OnDestroy {
 
     return this.viewReady() && !this.continuousPossible();
   });
-
-  protected readonly showContinuousToggle = computed(() => this.continuousPossible());
 
   protected readonly manualScroll = computed(() => !this.continuous() || this.showArrows());
 
@@ -258,16 +234,6 @@ export class Carousel<T> implements AfterViewInit, OnDestroy {
       left: direction * viewport.clientWidth * 0.85,
       behavior: 'smooth'
     });
-  }
-
-  protected toggleContinuous(): void {
-    this.userPaused.update((paused) => !paused);
-
-    if (this.userPaused()) {
-      this.stopAnimation();
-    } else {
-      this.startAnimation();
-    }
   }
 
   private setupEnvironment(): void {
@@ -414,11 +380,6 @@ export class Carousel<T> implements AfterViewInit, OnDestroy {
   }
 
   private canAnimateNow(): boolean {
-    return (
-      this.continuousPossible() &&
-      !this.userPaused() &&
-      this.isVisible &&
-      !this.documentHidden
-    );
+    return this.continuousPossible() && this.isVisible && !this.documentHidden;
   }
 }

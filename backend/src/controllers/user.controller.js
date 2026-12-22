@@ -6,9 +6,9 @@ class UserController {
     try {
       const result = await userService.registerUser(req.body);
       return sendSuccess(res, {
-        status: 201,
+        status: 202,
         message: result.message,
-        data: result.user
+        data: null
       });
     } catch (error) {
       return next(error);

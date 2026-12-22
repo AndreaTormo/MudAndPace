@@ -14,6 +14,8 @@ jest.mock('bcryptjs', () => ({
 const userRepository = require('../repositories/user.repository');
 const accessTokenRepository = require('../repositories/access.token.repository');
 const refreshTokenRepository = require('../repositories/refresh.token.repository');
+const profileService = require('./profile.service');
+const agentInternal = require('./agentInternal.service');
 const { comparePassword } = require('../utils/passwrd');
 const userService = require('./user.service');
 
@@ -51,7 +53,43 @@ beforeEach(() => {
   }));
   accessTokenRepository.deleteAllByUserId.mockResolvedValue({ deletedCount: 1 });
   refreshTokenRepository.deleteAllByUserId.mockResolvedValue({ deletedCount: 1 });
+  profileService.createProfileForUser.mockResolvedValue({});
+  agentInternal.notifyWelcome.mockResolvedValue({});
   comparePassword.mockResolvedValue(true);
+});
+
+describe('user.service.registerUser', () => {
+  const payload = {
+    name: 'Usuario Prueba',
+    email: 'nuevo@example.com',
+    password: 'Password1'
+  };
+
+  test('devuelve mensaje genérico si el correo ya existe sin crear otro usuario', async () => {
+    userRepository.existsByEmail.mockResolvedValue(true);
+
+    const result = await userService.registerUser(payload);
+
+    expect(result.message).toMatch(/Si el correo está disponible/);
+    expect(userRepository.create).not.toHaveBeenCalled();
+  });
+
+  test('crea el usuario y devuelve el mismo mensaje genérico cuando el correo está libre', async () => {
+    userRepository.existsByEmail.mockResolvedValue(false);
+    userRepository.create.mockResolvedValue({
+      _id: USER_ID,
+      name: payload.name,
+      email: payload.email
+    });
+
+    const result = await userService.registerUser(payload);
+
+    expect(userRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ email: payload.email, passwordHash: 'hashed-password' })
+    );
+    expect(result.message).toMatch(/Si el correo está disponible/);
+    expect(result.user).toBeUndefined();
+  });
 });
 
 describe('user.service.updateUser', () => {

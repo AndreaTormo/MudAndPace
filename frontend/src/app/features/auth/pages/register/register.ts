@@ -297,8 +297,8 @@ export class RegisterPage {
       await firstValueFrom(this.auth.register(payload));
       await Swal.fire({
         icon: 'success',
-        title: 'Cuenta creada',
-        text: 'Ya puedes iniciar sesión.',
+        title: 'Solicitud procesada',
+        text: 'Si el correo está disponible, la cuenta se habrá creado. Ya puedes iniciar sesión.',
         confirmButtonColor: '#E76520'
       });
       await this.router.navigate(['/auth/login']);
